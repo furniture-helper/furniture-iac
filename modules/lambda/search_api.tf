@@ -41,7 +41,7 @@ variable "minimized_pages_s3_bucket" {
 module "search_api" {
   source                          = "./search_api"
   ecr_repo_url                    = var.search_api_ecr_repo_url
-  image_tag                       = "ec02aceb00d52e137e4022d1912964eb268798da"
+  image_tag                       = "4f7afc34c4d7ab9455cfae9ea4a0b3bbe3bee4c7"
   project                         = var.project
   database_credentials_secret_arn = var.database_credentials_secret_arn
   search_api_db_username          = var.search_api_db_username

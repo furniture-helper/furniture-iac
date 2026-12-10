@@ -112,6 +112,14 @@ resource "aws_apigatewayv2_route" "get_product_metadata_route" {
   authorization_type = "NONE"
 }
 
+resource "aws_apigatewayv2_route" "get_metadata_route" {
+  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
+  api_id             = aws_apigatewayv2_api.http_api.id
+  route_key          = "GET /metadata"
+  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
+  authorization_type = "NONE"
+}
+
 resource "aws_apigatewayv2_route" "get_source_crawled_page_url_route" {
   # checkov:skip=CKV_AWS_309: "No auth is required for this route"
   api_id             = aws_apigatewayv2_api.http_api.id

@@ -84,7 +84,7 @@ resource "postgresql_grant" "metabase_user_metabase_db_public_table" {
   role        = postgresql_role.metabase_user.name
   schema      = "public"
   object_type = "table"
-  privileges  = ["SELECT", "INSERT", "UPDATE", "DELETE"]
+  privileges  = ["SELECT", "INSERT", "UPDATE", "DELETE", "REFERENCES"]
 }
 
 output "metabase_user" {

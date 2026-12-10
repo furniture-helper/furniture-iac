@@ -16,6 +16,21 @@ variable "search_api_base_url" {
   type        = string
 }
 
+variable "wherecanibuythis_zone_id" {
+  description = "Route 53 hosted zone ID for the Search V2 domain"
+  type        = string
+}
+
+variable "search_v2_legacy_domain_name" {
+  description = "Legacy Search V2 app domain name"
+  type        = string
+}
+
+variable "search_v2_domain_name" {
+  description = "Search V2 app domain name"
+  type        = string
+}
+
 resource "aws_amplify_app" "furniture_search_v2_app" {
   name       = "furniture-search-v2-app"
   repository = "https://github.com/furniture-helper/furniture-search-frontend-v2"
@@ -25,6 +40,11 @@ resource "aws_amplify_app" "furniture_search_v2_app" {
   compute_role_arn     = aws_iam_role.amplify_search_v2_compute_role.arn
 
   access_token = jsondecode(data.aws_secretsmanager_secret_version.labeller_github_token_value.secret_string)["token"]
+
+  environment_variables = {
+    API_BASE_URL             = var.search_api_base_url
+    NEXT_PUBLIC_API_BASE_URL = var.search_api_base_url
+  }
 
   depends_on = [
     aws_iam_role_policy_attachment.amplify_ssr_policy_attachment
@@ -37,34 +57,6 @@ resource "aws_amplify_app" "furniture_search_v2_app" {
         preBuild:
           commands:
             - npm install
-            - export API_BASE_URL="${var.search_api_base_url}"
-
-            # 2. Run Node.js and pull from process.env
-            - |
-              node -e "
-              const fs = require('fs');
-
-              try {
-                const correct_secrets = {
-                  API_BASE_URL: process.env.API_BASE_URL,
-                  NEXT_PUBLIC_API_BASE_URL: process.env.API_BASE_URL,
-                };
-
-
-                // Format for .env.production
-                const content = Object.entries(correct_secrets)
-                  .map(([k, v]) => k + '=' + v)
-                  .join('\n');
-
-
-                console.log('Generated .env.production content:\\n' + correct_secrets);
-                fs.writeFileSync('.env.production', content);
-                console.log('SUCCESS: .env.production generated');
-              } catch (err) {
-                console.error('CRITICAL ERROR:', err.message);
-                process.exit(1);
-              }
-              "
         build:
           commands:
             - npm run build
@@ -72,7 +64,6 @@ resource "aws_amplify_app" "furniture_search_v2_app" {
         baseDirectory: .next
         files:
           - '**/*'
-          - '../.env.production'
   EOT
 
   tags = {
@@ -98,7 +89,7 @@ resource "aws_amplify_branch" "main" {
 
 resource "aws_amplify_domain_association" "this" {
   app_id      = aws_amplify_app.furniture_search_v2_app.id
-  domain_name = "search-v2.furniture.kaneel.xyz"
+  domain_name = var.search_v2_legacy_domain_name
 
   sub_domain {
     branch_name = aws_amplify_branch.main.branch_name
@@ -111,7 +102,61 @@ resource "aws_amplify_domain_association" "this" {
   }
 }
 
+resource "aws_amplify_domain_association" "wherecanibuythis" {
+  app_id                = aws_amplify_app.furniture_search_v2_app.id
+  domain_name           = var.search_v2_domain_name
+  wait_for_verification = false
+
+  sub_domain {
+    branch_name = aws_amplify_branch.main.branch_name
+    prefix      = ""
+  }
+
+  sub_domain {
+    branch_name = aws_amplify_branch.main.branch_name
+    prefix      = "www"
+  }
+}
+
+resource "aws_route53_record" "wherecanibuythis_cert_validation" {
+  allow_overwrite = true
+  name            = split(" ", trimspace(aws_amplify_domain_association.wherecanibuythis.certificate_verification_dns_record))[0]
+  type            = split(" ", trimspace(aws_amplify_domain_association.wherecanibuythis.certificate_verification_dns_record))[1]
+  records         = [split(" ", trimspace(aws_amplify_domain_association.wherecanibuythis.certificate_verification_dns_record))[2]]
+  ttl             = 60
+  zone_id         = var.wherecanibuythis_zone_id
+}
+
+resource "aws_route53_record" "wherecanibuythis_domain_dns" {
+  for_each = {
+    for sub_domain in aws_amplify_domain_association.wherecanibuythis.sub_domain :
+    sub_domain.prefix => sub_domain
+  }
+
+  allow_overwrite = true
+  name            = each.key == "" ? var.search_v2_domain_name : "${each.key}.${var.search_v2_domain_name}"
+  type            = each.key == "" ? "A" : "CNAME"
+  ttl             = each.key == "" ? null : 300
+  zone_id         = var.wherecanibuythis_zone_id
+  records         = each.key == "" ? null : [split(" ", trimspace(each.value.dns_record))[1]]
+
+  dynamic "alias" {
+    for_each = each.key == "" ? [true] : []
+
+    content {
+      name                   = split(" ", trimspace(each.value.dns_record))[1]
+      zone_id                = "Z2FDTNDATAQYW2"
+      evaluate_target_health = false
+    }
+  }
+}
+
 output "search_v2_app_endpoint" {
   description = "URL of the search v2 app"
   value       = aws_amplify_domain_association.this.domain_name
+}
+
+output "wherecanibuythis_app_endpoint" {
+  description = "URL of the Search V2 app on its custom domain"
+  value       = aws_amplify_domain_association.wherecanibuythis.domain_name
 }

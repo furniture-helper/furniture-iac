@@ -8,10 +8,25 @@ variable "kafka_server_public_ip" {
   type        = string
 }
 
+variable "furniture_domain_name" {
+  description = "Legacy hosted zone domain name"
+  type        = string
+}
+
+variable "search_v2_domain_name" {
+  description = "Search V2 hosted zone domain name"
+  type        = string
+}
+
+variable "search_app_domain_name" {
+  description = "Legacy Search app domain name"
+  type        = string
+}
+
 resource "aws_route53_zone" "furniture_kaneel_xyz" {
   # checkov:skip=CKV2_AWS_39: "Will havw to enable DNS query logging later."
   # checkov:skip=CKV2_AWS_38: "Ignoring DNSSEC for now."
-  name = "furniture.kaneel.xyz"
+  name = var.furniture_domain_name
 
   tags = {
     Project = var.project
@@ -19,26 +34,35 @@ resource "aws_route53_zone" "furniture_kaneel_xyz" {
   }
 }
 
+resource "aws_route53_zone" "wherecanibuythis_lk" {
+  name = var.search_v2_domain_name
+
+  tags = {
+    Project = var.project
+    Name    = "wherecanibuythis_lk_r53_zone"
+  }
+}
+
 resource "aws_route53_record" "label_to_www" {
   zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-  name    = "label.furniture.kaneel.xyz"
+  name    = "label.${var.furniture_domain_name}"
   type    = "CNAME"
   ttl     = 300
-  records = ["www.label.furniture.kaneel.xyz."]
+  records = ["www.label.${var.furniture_domain_name}."]
 }
 
 resource "aws_route53_record" "search_to_www" {
   zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-  name    = "search.furniture.kaneel.xyz"
+  name    = var.search_app_domain_name
   type    = "CNAME"
   ttl     = 300
-  records = ["www.search.furniture.kaneel.xyz."]
+  records = ["www.${var.search_app_domain_name}."]
 }
 
 resource "aws_route53_record" "kafka_dns" {
   # checkov:skip=CKV2_AWS_23: Static A record intentionally points to external EIP.
   zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-  name    = "kafka.furniture.kaneel.xyz"
+  name    = "kafka.${var.furniture_domain_name}"
   type    = "A"
   ttl     = 300
   records = [var.kafka_server_public_ip]
@@ -47,7 +71,7 @@ resource "aws_route53_record" "kafka_dns" {
 resource "aws_route53_record" "metabase_dns" {
   # checkov:skip=CKV2_AWS_23: Static A record intentionally points to external EIP.
   zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-  name    = "metabase.furniture.kaneel.xyz"
+  name    = "metabase.${var.furniture_domain_name}"
   type    = "A"
   ttl     = 300
   records = [var.kafka_server_public_ip]
@@ -56,4 +80,14 @@ resource "aws_route53_record" "metabase_dns" {
 output "namecheap_nameservers" {
   value       = aws_route53_zone.furniture_kaneel_xyz.name_servers
   description = "Copy these 4 servers and paste them into Namecheap Custom DNS"
+}
+
+output "wherecanibuythis_lk_nameservers" {
+  value       = aws_route53_zone.wherecanibuythis_lk.name_servers
+  description = "Nameservers to configure at the registrar for the Search V2 domain"
+}
+
+output "wherecanibuythis_lk_zone_id" {
+  value       = aws_route53_zone.wherecanibuythis_lk.zone_id
+  description = "Route 53 hosted zone ID for the Search V2 domain"
 }

@@ -19,6 +19,23 @@ resource "postgresql_grant" "search_api_user_schema_usage" {
   privileges  = ["USAGE"]
 }
 
+resource "postgresql_grant" "search_api_user_analytics_schema_usage" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "analytics"
+  object_type = "schema"
+  privileges  = ["USAGE"]
+}
+
+resource "postgresql_grant" "search_api_user_product_metadata_read" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "analytics"
+  object_type = "table"
+  objects     = ["product_metadata_snapshot", "product_metadata_history"]
+  privileges  = ["SELECT"]
+}
+
 resource "postgresql_grant" "search_api_user_page_inferred_labels_table_read" {
   database    = local.db_credentials.database_name
   role        = postgresql_role.search_api_user.name

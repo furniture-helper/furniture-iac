@@ -33,6 +33,36 @@ variable "search_api_base_url" {
   type        = string
 }
 
+variable "search_v2_api_base_url" {
+  description = "The base URL of the Search V2 API"
+  type        = string
+}
+
+variable "wherecanibuythis_zone_id" {
+  description = "Route 53 hosted zone ID for the Search V2 domain"
+  type        = string
+}
+
+variable "search_v2_legacy_domain_name" {
+  description = "Legacy Search V2 app domain name"
+  type        = string
+}
+
+variable "search_v2_domain_name" {
+  description = "Search V2 app domain name"
+  type        = string
+}
+
+variable "search_app_domain_name" {
+  description = "Legacy Search app domain name"
+  type        = string
+}
+
+variable "furniture_domain_name" {
+  description = "Legacy hosted zone domain name"
+  type        = string
+}
+
 
 module "labeller_app" {
   source                           = "./labeller_app"
@@ -42,18 +72,23 @@ module "labeller_app" {
   db_endpoint                      = var.db_endpoint
   s3_raw_html_bucket_name          = var.s3_raw_html_bucket_name
   s3_minimized_html_bucket_name    = var.s3_minimized_html_bucket_name
+  furniture_domain_name            = var.furniture_domain_name
 }
 
 module "search_app" {
-  source              = "./search_app"
-  project             = var.project
-  search_api_base_url = var.search_api_base_url
+  source                 = "./search_app"
+  project                = var.project
+  search_api_base_url    = var.search_api_base_url
+  search_app_domain_name = var.search_app_domain_name
 }
 
 module "search_v2_app" {
-  source              = "./search_v2_app"
-  project             = var.project
-  search_api_base_url = var.search_api_base_url
+  source                       = "./search_v2_app"
+  project                      = var.project
+  search_api_base_url          = var.search_v2_api_base_url
+  wherecanibuythis_zone_id     = var.wherecanibuythis_zone_id
+  search_v2_legacy_domain_name = var.search_v2_legacy_domain_name
+  search_v2_domain_name        = var.search_v2_domain_name
 }
 
 output "search_app_endpoint" {
@@ -64,4 +99,9 @@ output "search_app_endpoint" {
 output "search_v2_app_endpoint" {
   description = "URL of the Amplify app hosting the furniture search v2 frontend"
   value       = module.search_v2_app.search_v2_app_endpoint
+}
+
+output "search_v2_custom_domain_endpoint" {
+  description = "URL of Search V2 on its custom domain"
+  value       = module.search_v2_app.wherecanibuythis_app_endpoint
 }
