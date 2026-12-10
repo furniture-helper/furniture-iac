@@ -35,6 +35,8 @@ resource "aws_route53_zone" "furniture_kaneel_xyz" {
 }
 
 resource "aws_route53_zone" "wherecanibuythis_lk" {
+  # checkov:skip=CKV2_AWS_39: "Will havw to enable DNS query logging later."
+  # checkov:skip=CKV2_AWS_38: "Ignoring DNSSEC for now."
   name = var.search_v2_domain_name
 
   tags = {
