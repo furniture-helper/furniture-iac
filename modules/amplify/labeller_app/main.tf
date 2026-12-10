@@ -31,6 +31,11 @@ variable "s3_minimized_html_bucket_name" {
   type        = string
 }
 
+variable "furniture_domain_name" {
+  description = "Legacy hosted zone domain name"
+  type        = string
+}
+
 resource "aws_amplify_app" "furniture_labeller_app" {
   name       = "furniture-labeller-app"
   repository = "https://github.com/furniture-helper/furniture-labeller"
@@ -128,7 +133,7 @@ resource "aws_amplify_branch" "main" {
 
 resource "aws_amplify_domain_association" "this" {
   app_id      = aws_amplify_app.furniture_labeller_app.id
-  domain_name = "label.furniture.kaneel.xyz"
+  domain_name = "label.${var.furniture_domain_name}"
 
   sub_domain {
     branch_name = aws_amplify_branch.main.branch_name

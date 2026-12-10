@@ -22,6 +22,28 @@ provider "aws" {
   region = var.tertiary_region
 }
 
+locals {
+  furniture_domain_name         = "furniture.kaneel.xyz"
+  search_app_domain_name        = "search.${local.furniture_domain_name}"
+  search_v2_legacy_domain_name  = "search-v2.${local.furniture_domain_name}"
+  search_v2_domain_name         = "wherecanibuythis.lk"
+  search_api_legacy_domain_name = "api.${local.search_app_domain_name}"
+  search_v2_api_domain_name     = "api.${local.search_v2_domain_name}"
+
+  search_frontend_domains = [
+    local.search_app_domain_name,
+    local.search_v2_legacy_domain_name,
+    local.search_v2_domain_name
+  ]
+
+  search_frontend_origins = flatten([
+    for domain in local.search_frontend_domains : [
+      domain,
+      "www.${domain}"
+    ]
+  ])
+}
+
 module "s3" {
   source  = "./modules/s3"
   project = var.project
@@ -145,21 +167,23 @@ module "lambda" {
   rds_db_resource_id                = module.rds.db_resource_id_v2
   shared_services_region            = var.region
   rds_db_endpoint                   = module.rds.db_endpoint_v2
-  frontend_origins = [
-    module.amplify.search_app_endpoint,
-    module.amplify.search_v2_app_endpoint
-  ]
-  crawler_storage_s3_bucket = module.s3.crawler_storage_s3_bucket_name
-  minimized_pages_s3_bucket = module.s3.minimized_html_storage_s3_bucket_name
-  s3_region                 = var.region
+  frontend_origins                  = local.search_frontend_origins
+  crawler_storage_s3_bucket         = module.s3.crawler_storage_s3_bucket_name
+  minimized_pages_s3_bucket         = module.s3.minimized_html_storage_s3_bucket_name
+  s3_region                         = var.region
 }
 
 module "r53" {
-  source                 = "./modules/r53"
-  project                = var.project
-  search_api_http_api_id = module.api_gateway.search_api_id
-  search_api_stage_name  = module.api_gateway.search_api_stage_name
-  kafka_server_public_ip = module.kafka.kafka_server_public_ip
+  source                        = "./modules/r53"
+  project                       = var.project
+  search_api_http_api_id        = module.api_gateway.search_api_id
+  search_api_stage_name         = module.api_gateway.search_api_stage_name
+  kafka_server_public_ip        = module.kafka.kafka_server_public_ip
+  furniture_domain_name         = local.furniture_domain_name
+  search_app_domain_name        = local.search_app_domain_name
+  search_api_legacy_domain_name = local.search_api_legacy_domain_name
+  search_v2_api_domain_name     = local.search_v2_api_domain_name
+  search_v2_domain_name         = local.search_v2_domain_name
 }
 
 module "amplify" {
@@ -171,6 +195,12 @@ module "amplify" {
   s3_minimized_html_bucket_name    = module.s3.minimized_html_storage_s3_bucket_name
   s3_raw_html_bucket_name          = module.s3.crawler_storage_s3_bucket_name
   search_api_base_url              = module.r53.custom_domain_url
+  search_v2_api_base_url           = module.r53.wherecanibuythis_api_url
+  search_app_domain_name           = local.search_app_domain_name
+  search_v2_legacy_domain_name     = local.search_v2_legacy_domain_name
+  search_v2_domain_name            = local.search_v2_domain_name
+  furniture_domain_name            = local.furniture_domain_name
+  wherecanibuythis_zone_id         = module.r53.wherecanibuythis_lk_zone_id
 }
 
 module "sagemaker" {
@@ -185,10 +215,7 @@ module "api_gateway" {
   project                         = var.project
   search_api_lambda_invoke_arn    = module.lambda.search_api_lambda_invoke_arn
   search_api_lambda_function_name = module.lambda.search_api_lambda_name
-  search_frontend_origins = [
-    module.amplify.search_app_endpoint,
-    module.amplify.search_v2_app_endpoint
-  ]
+  search_frontend_origins         = local.search_frontend_domains
 }
 
 module "kafka" {
@@ -215,8 +242,13 @@ output "db_endpoint_v2" {
 }
 
 output "furniture_kaneel_xyz_nameservers" {
-  description = "Nameservers for furniture.kaneel.xyz (copy these to Namecheap Custom DNS)"
+  description = "Nameservers for the legacy hosted zone (copy these to the registrar)"
   value       = module.r53.namecheap_nameservers
+}
+
+output "wherecanibuythis_lk_nameservers" {
+  description = "Nameservers for the Search V2 domain (configure these at the registrar)"
+  value       = module.r53.wherecanibuythis_lk_nameservers
 }
 
 output "rds_token_generation_command" {
@@ -227,6 +259,16 @@ output "rds_token_generation_command" {
 output "search_api_endpoint" {
   description = "Endpoint of the Search API"
   value       = module.api_gateway.search_api_endpoint
+}
+
+output "search_api_custom_domain_endpoint" {
+  description = "Custom domain endpoint of the Search API"
+  value       = module.r53.wherecanibuythis_api_url
+}
+
+output "search_v2_custom_domain_endpoint" {
+  description = "Search V2 app endpoint on its custom domain"
+  value       = module.amplify.search_v2_custom_domain_endpoint
 }
 
 output "kafka_server_public_ip" {

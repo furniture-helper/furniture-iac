@@ -16,6 +16,11 @@ variable "search_api_base_url" {
   type        = string
 }
 
+variable "search_app_domain_name" {
+  description = "Legacy Search app domain name"
+  type        = string
+}
+
 resource "aws_amplify_app" "furniture_search_app" {
   name       = "furniture-search-app"
   repository = "https://github.com/furniture-helper/furniture-search-frontend"
@@ -94,7 +99,7 @@ resource "aws_amplify_branch" "main" {
 
 resource "aws_amplify_domain_association" "this" {
   app_id      = aws_amplify_app.furniture_search_app.id
-  domain_name = "search.furniture.kaneel.xyz"
+  domain_name = var.search_app_domain_name
 
   sub_domain {
     branch_name = aws_amplify_branch.main.branch_name

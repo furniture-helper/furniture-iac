@@ -323,11 +323,6 @@ fi
 request_certificate() {
   local cert_name="$1"
   local domain="$2"
-  local cert_dir="/etc/letsencrypt/live/$cert_name"
-
-  if [ -f "$cert_dir/fullchain.pem" ]; then
-    return
-  fi
 
   certbot certonly \
     --non-interactive \
@@ -345,8 +340,45 @@ KAFKA_CERT_DIR="/etc/letsencrypt/live/$KAFKA_CERT_NAME"
 METABASE_CERT_NAME="metabase-proxy"
 METABASE_CERT_DIR="/etc/letsencrypt/live/$METABASE_CERT_NAME"
 
+# Renewals run twice daily. The deploy hook reloads nginx only after Certbot
+# successfully installs a renewed certificate.
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+cat > /etc/letsencrypt/renewal-hooks/deploy/reload-nginx <<'EOF'
+#!/bin/bash
+if systemctl is-active --quiet nginx; then
+  nginx -t && systemctl reload nginx
+fi
+EOF
+chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/reload-nginx
+
 request_certificate "$KAFKA_CERT_NAME" "kafka.furniture.kaneel.xyz"
 request_certificate "$METABASE_CERT_NAME" "metabase.furniture.kaneel.xyz"
+
+CERTBOT_BIN=$(command -v certbot)
+cat > /etc/systemd/system/certbot-renew.service <<EOF
+[Unit]
+Description=Renew Let's Encrypt certificates
+
+[Service]
+Type=oneshot
+ExecStart=$CERTBOT_BIN renew --quiet
+EOF
+
+cat > /etc/systemd/system/certbot-renew.timer <<'EOF'
+[Unit]
+Description=Run Certbot renewal twice daily
+
+[Timer]
+OnCalendar=*-*-* 00,12:00:00
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now certbot-renew.timer
 
 mkdir -p /opt/kafka
 cat > /opt/kafka/docker-compose.yml <<'EOF'
