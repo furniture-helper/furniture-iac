@@ -70,6 +70,8 @@ locals {
     environment = [
       { name = "AWS_S3_BUCKET", value = var.s3_bucket_name },
       { name = "AWS_DEFAULT_REGION", value = var.shared_services_region },
+      # ECS injects AWS_REGION as the task's local region; override it so IAM auth tokens are signed for the RDS region.
+      { name = "AWS_REGION", value = var.shared_services_region },
       { name = "PAGE_STORAGE", value = "AWSStorage" },
       { name = "PG_HOST", value = var.rds_db_endpoint },
       { name = "PG_PORT", value = "5432" },
