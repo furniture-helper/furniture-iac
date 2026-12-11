@@ -42,6 +42,9 @@ locals {
       "www.${domain}"
     ]
   ])
+
+  auth_api_domain_name  = "api.auth.${local.search_v2_domain_name}"
+  auth_api_frontend_url = "https://auth.${local.search_v2_domain_name}"
 }
 
 module "s3" {
@@ -131,6 +134,7 @@ module "github_actions" {
   crawler_queue_manager_repo_arn = module.ecr.furniture_crawler_queue_manager_ecr_repo_arn
   html_minimizer_repo_arn        = module.ecr.html_minimizer_ecr_repo_arn
   search_api_repo_arn            = module.ecr.furniture_search_api_ecr_repo_arn
+  auth_api_repo_arn              = module.ecr.furniture_auth_api_ecr_repo_arn
   analytics_repo_arn             = module.ecr.furniture_analytics_ecr_repo_arn
   anchor_tree_generator_repo_arn = module.ecr.anchor_tree_generator_ecr_repo_arn
   page_classifier_repo_arn       = module.ecr.page_classifier_ecr_repo_arn
@@ -171,6 +175,15 @@ module "lambda" {
   crawler_storage_s3_bucket         = module.s3.crawler_storage_s3_bucket_name
   minimized_pages_s3_bucket         = module.s3.minimized_html_storage_s3_bucket_name
   s3_region                         = var.region
+  auth_api_ecr_repo_url             = module.ecr.furniture_auth_api_ecr_repo_uri
+  auth_api_db_username              = module.database.auth_api_db_username
+  auth_api_db_name                  = module.database.furniture_db_name
+  auth_api_db_resource_id           = module.rds.db_resource_id_v2
+  auth_api_rds_db_endpoint          = module.rds.db_endpoint_v2
+  auth_api_shared_services_region   = var.region
+  auth_api_frontend_url             = local.auth_api_frontend_url
+  auth_api_search_frontend_urls     = [for domain in local.search_frontend_origins : "https://${domain}"]
+  auth_api_domain_name              = local.auth_api_domain_name
 }
 
 module "r53" {
@@ -178,6 +191,9 @@ module "r53" {
   project                       = var.project
   search_api_http_api_id        = module.api_gateway.search_api_id
   search_api_stage_name         = module.api_gateway.search_api_stage_name
+  auth_api_rest_api_id          = module.api_gateway.auth_api_rest_api_id
+  auth_api_stage_name           = module.api_gateway.auth_api_stage_name
+  auth_api_domain_name          = local.auth_api_domain_name
   kafka_server_public_ip        = module.kafka.kafka_server_public_ip
   furniture_domain_name         = local.furniture_domain_name
   search_app_domain_name        = local.search_app_domain_name
@@ -196,6 +212,8 @@ module "amplify" {
   s3_raw_html_bucket_name          = module.s3.crawler_storage_s3_bucket_name
   search_api_base_url              = module.r53.custom_domain_url
   search_v2_api_base_url           = module.r53.wherecanibuythis_api_url
+  auth_api_base_url                = module.r53.auth_api_custom_domain_url
+  auth_app_domain_name             = "auth.${local.search_v2_domain_name}"
   search_app_domain_name           = local.search_app_domain_name
   search_v2_legacy_domain_name     = local.search_v2_legacy_domain_name
   search_v2_domain_name            = local.search_v2_domain_name
@@ -216,6 +234,8 @@ module "api_gateway" {
   search_api_lambda_invoke_arn    = module.lambda.search_api_lambda_invoke_arn
   search_api_lambda_function_name = module.lambda.search_api_lambda_name
   search_frontend_origins         = local.search_frontend_domains
+  auth_api_lambda_invoke_arn      = module.lambda.auth_api_lambda_invoke_arn
+  auth_api_lambda_function_name   = module.lambda.auth_api_lambda_function_name
 }
 
 module "kafka" {
@@ -266,9 +286,29 @@ output "search_api_custom_domain_endpoint" {
   value       = module.r53.wherecanibuythis_api_url
 }
 
+output "auth_api_ecr_repository_uri" {
+  description = "ECR repository URI for the Auth API image"
+  value       = module.ecr.furniture_auth_api_ecr_repo_uri
+}
+
+output "auth_api_endpoint" {
+  description = "Default execute-api endpoint of the Auth API, null until enabled"
+  value       = module.api_gateway.auth_api_endpoint
+}
+
+output "auth_api_custom_domain_endpoint" {
+  description = "Custom domain endpoint of the Auth API, null until enabled"
+  value       = module.r53.auth_api_custom_domain_url
+}
+
 output "search_v2_custom_domain_endpoint" {
   description = "Search V2 app endpoint on its custom domain"
   value       = module.amplify.search_v2_custom_domain_endpoint
+}
+
+output "auth_frontend_endpoint" {
+  description = "Auth frontend endpoint on its custom domain"
+  value       = module.amplify.auth_app_endpoint
 }
 
 output "kafka_server_public_ip" {
