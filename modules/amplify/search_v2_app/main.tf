@@ -16,6 +16,11 @@ variable "search_api_base_url" {
   type        = string
 }
 
+variable "site_url" {
+  description = "The URL of the Search V2 site"
+  type        = string
+}
+
 variable "auth_api_base_url" {
   description = "The base URL of the Auth API"
   type        = string
@@ -57,6 +62,7 @@ resource "aws_amplify_app" "furniture_search_v2_app" {
     AUTH_FRONTEND_URI        = "https://${var.auth_app_domain_name}/login"
     AUTH_TOKEN_ENDPOINT      = "${var.auth_api_base_url}/oauth/token"
     AUTH_LOGOUT_ENDPOINT     = "${var.auth_api_base_url}/oauth/logout"
+    SITE_URL                 = var.site_url
   }
 
   depends_on = [
@@ -72,7 +78,7 @@ resource "aws_amplify_app" "furniture_search_v2_app" {
             - npm install
         build:
           commands:
-            - printf '\nAUTH_FRONTEND_URI=%s\nAUTH_TOKEN_ENDPOINT=%s\nAUTH_LOGOUT_ENDPOINT=%s\n' "$${AUTH_FRONTEND_URI:?AUTH_FRONTEND_URI is required}" "$${AUTH_TOKEN_ENDPOINT:?AUTH_TOKEN_ENDPOINT is required}" "$${AUTH_LOGOUT_ENDPOINT:?AUTH_LOGOUT_ENDPOINT is required}" >> .env.production
+            - printf '\nAUTH_FRONTEND_URI=%s\nAUTH_TOKEN_ENDPOINT=%s\nAUTH_LOGOUT_ENDPOINT=%s\nSITE_URL=%s\n' "$${AUTH_FRONTEND_URI:?AUTH_FRONTEND_URI is required}" "$${AUTH_TOKEN_ENDPOINT:?AUTH_TOKEN_ENDPOINT is required}" "$${AUTH_LOGOUT_ENDPOINT:?AUTH_LOGOUT_ENDPOINT is required}" "$${SITE_URL:?SITE_URL is required}" >> .env.production
             - npm run build
       artifacts:
         baseDirectory: .next

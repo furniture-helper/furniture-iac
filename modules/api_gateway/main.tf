@@ -22,6 +22,7 @@ locals {
   search_api_public_routes = {
     "/products/search"                = ["get"]
     "/products/search-grouped"        = ["get"]
+    "/products/all"                   = ["get"]
     "/products"                       = ["get"]
     "/products/price-history"         = ["get"]
     "/products/similar"               = ["get"]

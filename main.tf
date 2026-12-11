@@ -212,6 +212,7 @@ module "amplify" {
   s3_raw_html_bucket_name          = module.s3.crawler_storage_s3_bucket_name
   search_api_base_url              = module.r53.custom_domain_url
   search_v2_api_base_url           = module.r53.wherecanibuythis_api_url
+  search_v2_site_url               = module.r53.wherecanibuythis_site_url
   auth_api_base_url                = module.r53.auth_api_custom_domain_url
   auth_app_domain_name             = "auth.${local.search_v2_domain_name}"
   search_app_domain_name           = local.search_app_domain_name

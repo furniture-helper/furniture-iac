@@ -38,6 +38,11 @@ variable "search_v2_api_base_url" {
   type        = string
 }
 
+variable "search_v2_site_url" {
+  description = "The URL of the Search V2 site"
+  type        = string
+}
+
 variable "auth_api_base_url" {
   description = "The base URL of the Auth API"
   type        = string
@@ -96,6 +101,7 @@ module "search_v2_app" {
   source                       = "./search_v2_app"
   project                      = var.project
   search_api_base_url          = var.search_v2_api_base_url
+  site_url                     = var.search_v2_site_url
   auth_api_base_url            = var.auth_api_base_url
   auth_app_domain_name         = var.auth_app_domain_name
   wherecanibuythis_zone_id     = var.wherecanibuythis_zone_id
