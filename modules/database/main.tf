@@ -88,6 +88,10 @@ output "ecs_analytics_db_username" {
   value = postgresql_role.ecs_analytics_user.name
 }
 
+output "auth_api_db_username" {
+  value = postgresql_role.auth_api_user.name
+}
+
 output "search_api_db_username" {
   value = postgresql_role.search_api_user.name
 }

@@ -41,22 +41,10 @@ resource "aws_ecr_lifecycle_policy" "anchor_tree_generator_lifecycle" {
     rules = [
       {
         rulePriority = 1
-        description  = "Keep only the 'latest' tag, expire all other tagged images"
+        description  = "Keep only the latest image in the repository"
         selection = {
-          tagStatus     = "tagged"
-          tagPrefixList = ["latest"]
-          countType     = "imageCountMoreThan"
-          countNumber   = 1
-        }
-        action = { type = "expire" }
-      },
-      {
-        rulePriority = 2
-        description  = "Expire all untagged images (and any images that lost their 'latest' tag)"
-        selection = {
-          tagStatus   = "untagged"
-          countType   = "sinceImagePushed"
-          countUnit   = "days"
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
           countNumber = 1
         }
         action = { type = "expire" }
