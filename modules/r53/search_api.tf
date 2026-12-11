@@ -1,5 +1,5 @@
-variable "search_api_http_api_id" {
-  description = "The ID of the HTTP API to associate with the custom domain"
+variable "search_api_rest_api_id" {
+  description = "The ID of the REST API to associate with the custom domain"
   type        = string
 }
 
@@ -54,14 +54,15 @@ resource "aws_acm_certificate_validation" "api_cert_val" {
   validation_record_fqdns = [for record in aws_route53_record.cert_validation : record.fqdn]
 }
 
-resource "aws_apigatewayv2_domain_name" "api_domain" {
-  domain_name = var.search_api_legacy_domain_name
+resource "aws_api_gateway_domain_name" "api_domain" {
+  domain_name              = var.search_api_legacy_domain_name
+  regional_certificate_arn = aws_acm_certificate_validation.api_cert_val.certificate_arn
 
-  domain_name_configuration {
-    certificate_arn = aws_acm_certificate_validation.api_cert_val.certificate_arn
-    endpoint_type   = "REGIONAL"
-    security_policy = "TLS_1_2"
+  endpoint_configuration {
+    types = ["REGIONAL"]
   }
+
+  security_policy = "TLS_1_2"
 
   tags = {
     Project = var.project
@@ -69,26 +70,26 @@ resource "aws_apigatewayv2_domain_name" "api_domain" {
   }
 }
 
-resource "aws_apigatewayv2_api_mapping" "api_mapping" {
-  api_id      = var.search_api_http_api_id
-  domain_name = aws_apigatewayv2_domain_name.api_domain.id
-  stage       = var.search_api_stage_name
+resource "aws_api_gateway_base_path_mapping" "api_mapping" {
+  api_id      = var.search_api_rest_api_id
+  domain_name = aws_api_gateway_domain_name.api_domain.domain_name
+  stage_name  = var.search_api_stage_name
 }
 
 resource "aws_route53_record" "api_dns" {
-  name    = aws_apigatewayv2_domain_name.api_domain.domain_name
+  name    = aws_api_gateway_domain_name.api_domain.domain_name
   type    = "A"
   zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
 
   alias {
-    name                   = aws_apigatewayv2_domain_name.api_domain.domain_name_configuration[0].target_domain_name
-    zone_id                = aws_apigatewayv2_domain_name.api_domain.domain_name_configuration[0].hosted_zone_id
+    name                   = aws_api_gateway_domain_name.api_domain.regional_domain_name
+    zone_id                = aws_api_gateway_domain_name.api_domain.regional_zone_id
     evaluate_target_health = false
   }
 }
 
 output "custom_domain_url" {
-  value = "https://${aws_apigatewayv2_domain_name.api_domain.domain_name}"
+  value = "https://${aws_api_gateway_domain_name.api_domain.domain_name}"
 }
 
 resource "aws_acm_certificate" "wherecanibuythis_api_cert" {
@@ -127,14 +128,15 @@ resource "aws_acm_certificate_validation" "wherecanibuythis_api_cert_val" {
   validation_record_fqdns = [for record in aws_route53_record.wherecanibuythis_api_cert_validation : record.fqdn]
 }
 
-resource "aws_apigatewayv2_domain_name" "wherecanibuythis_api_domain" {
-  domain_name = var.search_v2_api_domain_name
+resource "aws_api_gateway_domain_name" "wherecanibuythis_api_domain" {
+  domain_name              = var.search_v2_api_domain_name
+  regional_certificate_arn = aws_acm_certificate_validation.wherecanibuythis_api_cert_val.certificate_arn
 
-  domain_name_configuration {
-    certificate_arn = aws_acm_certificate_validation.wherecanibuythis_api_cert_val.certificate_arn
-    endpoint_type   = "REGIONAL"
-    security_policy = "TLS_1_2"
+  endpoint_configuration {
+    types = ["REGIONAL"]
   }
+
+  security_policy = "TLS_1_2"
 
   tags = {
     Project = var.project
@@ -142,24 +144,24 @@ resource "aws_apigatewayv2_domain_name" "wherecanibuythis_api_domain" {
   }
 }
 
-resource "aws_apigatewayv2_api_mapping" "wherecanibuythis_api_mapping" {
-  api_id      = var.search_api_http_api_id
-  domain_name = aws_apigatewayv2_domain_name.wherecanibuythis_api_domain.id
-  stage       = var.search_api_stage_name
+resource "aws_api_gateway_base_path_mapping" "wherecanibuythis_api_mapping" {
+  api_id      = var.search_api_rest_api_id
+  domain_name = aws_api_gateway_domain_name.wherecanibuythis_api_domain.domain_name
+  stage_name  = var.search_api_stage_name
 }
 
 resource "aws_route53_record" "wherecanibuythis_api_dns" {
-  name    = aws_apigatewayv2_domain_name.wherecanibuythis_api_domain.domain_name
+  name    = aws_api_gateway_domain_name.wherecanibuythis_api_domain.domain_name
   type    = "A"
   zone_id = aws_route53_zone.wherecanibuythis_lk.zone_id
 
   alias {
-    name                   = aws_apigatewayv2_domain_name.wherecanibuythis_api_domain.domain_name_configuration[0].target_domain_name
-    zone_id                = aws_apigatewayv2_domain_name.wherecanibuythis_api_domain.domain_name_configuration[0].hosted_zone_id
+    name                   = aws_api_gateway_domain_name.wherecanibuythis_api_domain.regional_domain_name
+    zone_id                = aws_api_gateway_domain_name.wherecanibuythis_api_domain.regional_zone_id
     evaluate_target_health = false
   }
 }
 
 output "wherecanibuythis_api_url" {
-  value = "https://${aws_apigatewayv2_domain_name.wherecanibuythis_api_domain.domain_name}"
+  value = "https://${aws_api_gateway_domain_name.wherecanibuythis_api_domain.domain_name}"
 }

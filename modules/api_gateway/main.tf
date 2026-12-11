@@ -13,141 +13,141 @@ variable "search_api_lambda_function_name" {
   type        = string
 }
 
-variable "search_frontend_origins" {
-  description = "Allowed origins for CORS configuration"
-  type        = list(string)
+variable "auth_api_domain_name" {
+  description = "The custom domain name of the Auth API JWT issuer"
+  type        = string
 }
 
-resource "aws_apigatewayv2_api" "http_api" {
-  name          = "search-api-http-api"
-  protocol_type = "HTTP"
+locals {
+  search_api_public_routes = {
+    "/products/search"                = ["get"]
+    "/products/search-grouped"        = ["get"]
+    "/products"                       = ["get"]
+    "/products/price-history"         = ["get"]
+    "/products/similar"               = ["get"]
+    "/products/random"                = ["get"]
+    "/products/metadata"              = ["get"]
+    "/metadata"                       = ["get"]
+    "/products/source-crawled-page"   = ["get"]
+    "/products/source-minimized-page" = ["get"]
+  }
+
+  search_api_authenticated_routes = {
+    "/products/mark-matching" = ["post"]
+  }
+
+  search_api_lambda_operation = {
+    responses = {
+      "200" = {
+        description = "Lambda proxy response"
+      }
+    }
+    "x-amazon-apigateway-integration" = {
+      type       = "aws_proxy"
+      httpMethod = "POST"
+      uri        = var.search_api_lambda_invoke_arn
+    }
+  }
+
+  search_api_public_openapi_paths = {
+    for path, methods in local.search_api_public_routes : path => merge(
+      {
+        for method in methods : method => local.search_api_lambda_operation
+      },
+      {
+        options = local.search_api_lambda_operation
+      }
+    )
+  }
+
+  search_api_authenticated_openapi_paths = {
+    for path, methods in local.search_api_authenticated_routes : path => merge(
+      {
+        for method in methods : method => merge(
+          local.search_api_lambda_operation,
+          {
+            security = [
+              {
+                search_api_jwt = []
+              }
+            ]
+          }
+        )
+      },
+      {
+        options = local.search_api_lambda_operation
+      }
+    )
+  }
+
+  search_api_openapi_document = {
+    openapi = "3.0.1"
+    info = {
+      title   = "Search API"
+      version = "1.0"
+    }
+    paths = merge(
+      local.search_api_public_openapi_paths,
+      local.search_api_authenticated_openapi_paths
+    )
+    components = {
+      securitySchemes = {
+        search_api_jwt = {
+          type                           = "apiKey"
+          name                           = "Authorization"
+          in                             = "header"
+          "x-amazon-apigateway-authtype" = "jwt"
+          "x-amazon-apigateway-authorizer" = {
+            type = "jwt"
+            jwtConfiguration = {
+              issuers = [
+                {
+                  issuer    = "https://${var.auth_api_domain_name}"
+                  audiences = ["access"]
+                }
+              ]
+              defaultAlgorithms = ["ES256"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+resource "aws_api_gateway_rest_api" "search_api" {
+  name        = "search-api-rest-api"
+  description = "REST API Gateway for the Search API"
+  body        = jsonencode(local.search_api_openapi_document)
+
+  endpoint_configuration {
+    types = ["REGIONAL"]
+  }
+
+  put_rest_api_mode = "overwrite"
 
   tags = {
     Project = var.project
-    Name    = "search-api-http-api"
-  }
-
-  cors_configuration {
-    allow_origins = flatten([
-      for origin in var.search_frontend_origins : [
-        "https://${origin}",
-        "https://www.${origin}"
-      ]
-    ])
-    allow_methods = ["POST", "GET", "OPTIONS"]
-    allow_headers = ["content-type", "authorization"]
-    max_age       = 300
+    Name    = "search-api-rest-api"
   }
 }
 
-resource "aws_apigatewayv2_integration" "lambda_integration" {
-  api_id                 = aws_apigatewayv2_api.http_api.id
-  integration_type       = "AWS_PROXY"
-  integration_method     = "POST"
-  integration_uri        = var.search_api_lambda_invoke_arn
-  payload_format_version = "2.0"
-}
+resource "aws_api_gateway_deployment" "search_api" {
+  rest_api_id = aws_api_gateway_rest_api.search_api.id
 
-resource "aws_apigatewayv2_route" "search_products_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/search"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "search_grouped_products_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/search-grouped"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_products_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_price_history_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/price-history"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_similar_products_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/similar"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "mark_matching_products_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "POST /products/mark-matching"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_random_product_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/random"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_product_metadata_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/metadata"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_metadata_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /metadata"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_source_crawled_page_url_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/source-crawled-page"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-resource "aws_apigatewayv2_route" "get_source_minimized_page_url_route" {
-  # checkov:skip=CKV_AWS_309: "No auth is required for this route"
-  api_id             = aws_apigatewayv2_api.http_api.id
-  route_key          = "GET /products/source-minimized-page"
-  target             = "integrations/${aws_apigatewayv2_integration.lambda_integration.id}"
-  authorization_type = "NONE"
-}
-
-
-resource "aws_apigatewayv2_stage" "default_stage" {
-  api_id      = aws_apigatewayv2_api.http_api.id
-  name        = "$default"
-  auto_deploy = true
-
-  default_route_settings {
-    detailed_metrics_enabled = true
-
-    throttling_burst_limit = 100
-    throttling_rate_limit  = 1
+  triggers = {
+    redeployment = sha1(aws_api_gateway_rest_api.search_api.body)
   }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "aws_api_gateway_stage" "search_api" {
+  rest_api_id   = aws_api_gateway_rest_api.search_api.id
+  deployment_id = aws_api_gateway_deployment.search_api.id
+  stage_name    = "prod"
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.search_api_gateway_logs.arn
@@ -167,26 +167,40 @@ resource "aws_apigatewayv2_stage" "default_stage" {
 
   tags = {
     Project = var.project
-    Name    = "search-api-default-stage"
+    Name    = "search-api-stage"
+  }
+
+  depends_on = [aws_api_gateway_account.auth_api]
+}
+
+resource "aws_api_gateway_method_settings" "search_api" {
+  rest_api_id = aws_api_gateway_rest_api.search_api.id
+  stage_name  = aws_api_gateway_stage.search_api.stage_name
+  method_path = "*/*"
+
+  settings {
+    metrics_enabled        = true
+    throttling_burst_limit = 100
+    throttling_rate_limit  = 1
   }
 }
 
 resource "aws_lambda_permission" "api_gw_permission" {
-  statement_id  = "AllowExecutionFromAPIGateway"
+  statement_id  = "AllowExecutionFromSearchRESTAPIGateway"
   action        = "lambda:InvokeFunction"
   function_name = var.search_api_lambda_function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.http_api.execution_arn}/*/*"
+  source_arn    = "${aws_api_gateway_rest_api.search_api.execution_arn}/*/*/*"
 }
 
 output "search_api_endpoint" {
-  value = aws_apigatewayv2_stage.default_stage.invoke_url
+  value = "https://${aws_api_gateway_rest_api.search_api.id}.execute-api.${data.aws_region.current.region}.amazonaws.com/${aws_api_gateway_stage.search_api.stage_name}"
 }
 
 output "search_api_id" {
-  value = aws_apigatewayv2_api.http_api.id
+  value = aws_api_gateway_rest_api.search_api.id
 }
 
 output "search_api_stage_name" {
-  value = aws_apigatewayv2_stage.default_stage.name
+  value = aws_api_gateway_stage.search_api.stage_name
 }

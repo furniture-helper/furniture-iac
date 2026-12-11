@@ -189,7 +189,7 @@ module "lambda" {
 module "r53" {
   source                        = "./modules/r53"
   project                       = var.project
-  search_api_http_api_id        = module.api_gateway.search_api_id
+  search_api_rest_api_id        = module.api_gateway.search_api_id
   search_api_stage_name         = module.api_gateway.search_api_stage_name
   auth_api_rest_api_id          = module.api_gateway.auth_api_rest_api_id
   auth_api_stage_name           = module.api_gateway.auth_api_stage_name
@@ -233,7 +233,7 @@ module "api_gateway" {
   project                         = var.project
   search_api_lambda_invoke_arn    = module.lambda.search_api_lambda_invoke_arn
   search_api_lambda_function_name = module.lambda.search_api_lambda_name
-  search_frontend_origins         = local.search_frontend_domains
+  auth_api_domain_name            = local.auth_api_domain_name
   auth_api_lambda_invoke_arn      = module.lambda.auth_api_lambda_invoke_arn
   auth_api_lambda_function_name   = module.lambda.auth_api_lambda_function_name
 }
