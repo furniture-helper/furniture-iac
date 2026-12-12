@@ -33,6 +33,7 @@ resource "aws_lambda_function" "auth_api_lambda_function" {
       OAUTH_REDIRECT_URI_ALLOWED_ORIGINS   = join(",", concat([var.frontend_url], var.search_frontend_urls))
       COOKIE_SECURE                        = "true"
       REFRESH_TOKEN_TTL                    = "720h"
+      OIDC_ISSUER                          = "https://${var.auth_api_domain_name}"
     }
   }
 

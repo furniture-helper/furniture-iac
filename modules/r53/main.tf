@@ -93,3 +93,8 @@ output "wherecanibuythis_lk_zone_id" {
   value       = aws_route53_zone.wherecanibuythis_lk.zone_id
   description = "Route 53 hosted zone ID for the Search V2 domain"
 }
+
+output "wherecanibuythis_site_url" {
+  value       = "https://${var.search_v2_domain_name}"
+  description = "URL of the Search V2 site"
+}
