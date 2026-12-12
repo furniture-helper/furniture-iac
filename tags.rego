@@ -37,6 +37,7 @@ ignored_resources := {
     "aws_api_gateway_account",
     "aws_api_gateway_base_path_mapping",
     "aws_api_gateway_deployment",
+    "aws_api_gateway_gateway_response",
     "aws_api_gateway_integration",
     "aws_api_gateway_method",
     "aws_api_gateway_method_settings",
