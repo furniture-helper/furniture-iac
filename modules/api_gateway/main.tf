@@ -186,7 +186,8 @@ resource "aws_api_gateway_deployment" "search_api" {
 
 resource "aws_api_gateway_stage" "search_api" {
   #checkov:skip=CKV2_AWS_29: "WAF to be added later"
-  #checkov:skip=CKV2_AWS_120: "Cannot afford caching right now - NextJS already handles some of it"
+  #checkov:skip=CKV_AWS_120: "Cannot afford caching right now - NextJS already handles some of it"
+  #checkov:skip=CKV2_AWS_51: "Client certificates not necessary for Lambda proxy integration"
   rest_api_id          = aws_api_gateway_rest_api.search_api.id
   deployment_id        = aws_api_gateway_deployment.search_api.id
   stage_name           = "prod"
