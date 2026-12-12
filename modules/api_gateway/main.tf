@@ -148,6 +148,10 @@ resource "aws_api_gateway_rest_api" "search_api" {
 
   put_rest_api_mode = "overwrite"
 
+  lifecycle {
+    create_before_destroy = true
+  }
+
   tags = {
     Project = var.project
     Name    = "search-api-rest-api"
@@ -182,6 +186,7 @@ resource "aws_api_gateway_deployment" "search_api" {
 
 resource "aws_api_gateway_stage" "search_api" {
   #checkov:skip=CKV2_AWS_29: "WAF to be added later"
+  #checkov:skip=CKV2_AWS_120: "Cannot afford caching right now - NextJS already handles some of it"
   rest_api_id          = aws_api_gateway_rest_api.search_api.id
   deployment_id        = aws_api_gateway_deployment.search_api.id
   stage_name           = "prod"
