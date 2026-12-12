@@ -18,6 +18,11 @@ variable "auth_api_domain_name" {
   type        = string
 }
 
+variable "search_api_error_origin" {
+  description = "Allowed origin for gateway-generated Search API error responses"
+  type        = string
+}
+
 locals {
   search_api_public_routes = {
     "/products/search"                = ["get"]
@@ -35,6 +40,21 @@ locals {
 
   search_api_authenticated_routes = {
     "/products/mark-matching" = ["post"]
+  }
+
+  search_api_gateway_response_types = toset([
+    "UNAUTHORIZED",
+    "ACCESS_DENIED",
+    "THROTTLED",
+    "QUOTA_EXCEEDED",
+    "DEFAULT_4XX",
+    "DEFAULT_5XX"
+  ])
+
+  search_api_gateway_response_parameters = {
+    "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.search_api_error_origin}'"
+    "gatewayresponse.header.Access-Control-Allow-Headers" = "'Content-Type,Authorization'"
+    "gatewayresponse.header.Access-Control-Allow-Methods" = "'GET,POST,OPTIONS'"
   }
 
   search_api_lambda_operation = {
@@ -117,6 +137,7 @@ locals {
 }
 
 resource "aws_api_gateway_rest_api" "search_api" {
+  #checkov:skip=CKV_AWS_120: "Cannot afford caching right now - NextJS already handles some of it"
   name        = "search-api-rest-api"
   description = "REST API Gateway for the Search API"
   body        = jsonencode(local.search_api_openapi_document)
@@ -133,22 +154,38 @@ resource "aws_api_gateway_rest_api" "search_api" {
   }
 }
 
+resource "aws_api_gateway_gateway_response" "search_api_cors" {
+  for_each = local.search_api_gateway_response_types
+
+  rest_api_id         = aws_api_gateway_rest_api.search_api.id
+  response_type       = each.value
+  response_parameters = local.search_api_gateway_response_parameters
+}
+
 resource "aws_api_gateway_deployment" "search_api" {
   rest_api_id = aws_api_gateway_rest_api.search_api.id
 
   triggers = {
-    redeployment = sha1(aws_api_gateway_rest_api.search_api.body)
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_rest_api.search_api.body,
+      local.search_api_gateway_response_types,
+      local.search_api_gateway_response_parameters
+    ]))
   }
 
   lifecycle {
     create_before_destroy = true
   }
+
+  depends_on = [aws_api_gateway_gateway_response.search_api_cors]
 }
 
 resource "aws_api_gateway_stage" "search_api" {
-  rest_api_id   = aws_api_gateway_rest_api.search_api.id
-  deployment_id = aws_api_gateway_deployment.search_api.id
-  stage_name    = "prod"
+  #checkov:skip=CKV2_AWS_29: "WAF to be added later"
+  rest_api_id          = aws_api_gateway_rest_api.search_api.id
+  deployment_id        = aws_api_gateway_deployment.search_api.id
+  stage_name           = "prod"
+  xray_tracing_enabled = true
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.search_api_gateway_logs.arn
@@ -175,11 +212,14 @@ resource "aws_api_gateway_stage" "search_api" {
 }
 
 resource "aws_api_gateway_method_settings" "search_api" {
+  #checkov:skip=CKV_AWS_225: "Cannot afford caching right now - NextJS already handles some of it"
+  #checkov:skip=CKV2_AWS_51: "Client certificates not necessary for Lambda proxy integration"
   rest_api_id = aws_api_gateway_rest_api.search_api.id
   stage_name  = aws_api_gateway_stage.search_api.stage_name
   method_path = "*/*"
 
   settings {
+    logging_level          = "INFO"
     metrics_enabled        = true
     throttling_burst_limit = 100
     throttling_rate_limit  = 1

@@ -235,6 +235,7 @@ module "api_gateway" {
   search_api_lambda_invoke_arn    = module.lambda.search_api_lambda_invoke_arn
   search_api_lambda_function_name = module.lambda.search_api_lambda_name
   auth_api_domain_name            = local.auth_api_domain_name
+  search_api_error_origin         = "https://${local.search_v2_domain_name}"
   auth_api_lambda_invoke_arn      = module.lambda.auth_api_lambda_invoke_arn
   auth_api_lambda_function_name   = module.lambda.auth_api_lambda_function_name
 }
