@@ -113,6 +113,7 @@ module "auth_app" {
   source                   = "./auth_app"
   project                  = var.project
   auth_api_base_url        = var.auth_api_base_url
+  search_v2_site_url       = var.search_v2_site_url
   auth_app_domain_name     = var.auth_app_domain_name
   wherecanibuythis_zone_id = var.wherecanibuythis_zone_id
 }

@@ -22,3 +22,6 @@ CREATE TRIGGER trg_set_minimized_pages_updated_at
     ON minimized_pages
     FOR EACH ROW
 EXECUTE FUNCTION minimized_pages_update_updated_at();
+
+ALTER TABLE public.minimized_pages
+DROP CONSTRAINT IF EXISTS minimized_pages_url_fkey;

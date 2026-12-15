@@ -48,7 +48,7 @@ module "auth_api" {
 
   project                = var.project
   ecr_repo_url           = var.auth_api_ecr_repo_url
-  image_tag              = "93ac9f1b5c19ada333a7b443f976e593b8ca5af9"
+  image_tag              = "eb68288055b21fab0e2dd9f56b4c2c15f352d960"
   rds_db_endpoint        = var.auth_api_rds_db_endpoint
   rds_db_name            = var.auth_api_db_name
   auth_api_db_username   = var.auth_api_db_username
