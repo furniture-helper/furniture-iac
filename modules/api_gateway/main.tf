@@ -25,21 +25,25 @@ variable "search_api_error_origin" {
 
 locals {
   search_api_public_routes = {
-    "/products/search"                = ["get"]
-    "/products/search-grouped"        = ["get"]
-    "/products/all"                   = ["get"]
-    "/products"                       = ["get"]
-    "/products/price-history"         = ["get"]
-    "/products/similar"               = ["get"]
-    "/products/random"                = ["get"]
-    "/products/metadata"              = ["get"]
-    "/metadata"                       = ["get"]
-    "/products/source-crawled-page"   = ["get"]
-    "/products/source-minimized-page" = ["get"]
+    "/products/search"         = ["get"]
+    "/products/search-grouped" = ["get"]
+    "/products/all"            = ["get"]
+    "/products"                = ["get"]
+    "/products/price-history"  = ["get"]
+    "/products/similar"        = ["get"]
+    "/products/random"         = ["get"]
+    "/metadata"                = ["get"]
+    "/price-drops/absolute"    = ["get"]
+    "/price-drops/relative"    = ["get"]
+    "/products/metadata"       = ["get"]
+
   }
 
   search_api_authenticated_routes = {
-    "/products/mark-matching" = ["post"]
+    "/products/mark-matching"         = ["post"]
+    "/products/source-crawled-page"   = ["get"]
+    "/products/source-minimized-page" = ["get"]
+    "/correct"                        = ["post"]
   }
 
   search_api_gateway_response_types = toset([

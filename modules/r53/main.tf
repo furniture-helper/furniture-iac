@@ -61,6 +61,14 @@ resource "aws_route53_record" "search_to_www" {
   records = ["www.${var.search_app_domain_name}."]
 }
 
+resource "aws_route53_record" "wherecanibuythis_google_site_verification" {
+  zone_id = aws_route53_zone.wherecanibuythis_lk.zone_id
+  name    = var.search_v2_domain_name
+  type    = "TXT"
+  ttl     = 300
+  records = ["google-site-verification=WPqvudUrnmJNecY1PzeykY4jXoPTpM4AHv0s6ME2W9k"]
+}
+
 resource "aws_route53_record" "kafka_dns" {
   # checkov:skip=CKV2_AWS_23: Static A record intentionally points to external EIP.
   zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id

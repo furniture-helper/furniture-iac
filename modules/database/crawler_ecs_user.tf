@@ -28,6 +28,15 @@ resource "postgresql_grant" "crawler_ecs_user_pages_table_write" {
   privileges  = ["SELECT", "INSERT", "UPDATE", "DELETE"]
 }
 
+resource "postgresql_grant" "crawler_ecs_user_minimized_pages_table_write" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.crawler_ecs_user.name
+  schema      = "public"
+  object_type = "table"
+  objects     = ["minimized_pages"]
+  privileges  = ["SELECT", "INSERT", "UPDATE", "DELETE"]
+}
+
 resource "postgresql_grant" "crawler_ecs_user_crawl_logs_table_write" {
   database    = local.db_credentials.database_name
   role        = postgresql_role.crawler_ecs_user.name

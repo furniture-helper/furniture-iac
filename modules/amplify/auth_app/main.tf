@@ -16,6 +16,11 @@ variable "auth_api_base_url" {
   type        = string
 }
 
+variable "search_v2_site_url" {
+  description = "The URL of the Search V2 site"
+  type        = string
+}
+
 variable "auth_app_domain_name" {
   description = "Custom domain name for the Auth frontend"
   type        = string
@@ -38,6 +43,7 @@ resource "aws_amplify_app" "furniture_auth_app" {
 
   environment_variables = {
     NEXT_PUBLIC_API_BASE_URL = var.auth_api_base_url
+    DEFAULT_REDIRECT_URI     = var.search_v2_site_url
   }
 
   build_spec = <<-EOT
@@ -49,6 +55,7 @@ resource "aws_amplify_app" "furniture_auth_app" {
             - npm install
         build:
           commands:
+            - printf '\nDEFAULT_REDIRECT_URI=%s\n' "$${DEFAULT_REDIRECT_URI:?DEFAULT_REDIRECT_URI is required}" >> .env.production
             - npm run build
       artifacts:
         baseDirectory: .next
