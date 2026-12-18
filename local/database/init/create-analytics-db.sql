@@ -112,7 +112,8 @@ CREATE TABLE analytics.extraction_events
     PRIMARY KEY (id, event_ts)
 ) PARTITION BY RANGE (event_ts);
 
-DELETE FROM analytics.part_config
+DELETE
+FROM analytics.part_config
 WHERE parent_table = 'analytics.extraction_events';
 
 SELECT analytics.create_parent(
@@ -126,3 +127,8 @@ UPDATE analytics.part_config
 SET retention            = '90 days',
     retention_keep_table = false
 WHERE parent_table = 'analytics.extraction_events';
+
+ALTER TABLE analytics.success_crawler_events
+    ADD COLUMN source TEXT;
+ALTER TABLE analytics.failed_crawler_events
+    ADD COLUMN source TEXT;

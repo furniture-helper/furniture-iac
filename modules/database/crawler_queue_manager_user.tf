@@ -27,3 +27,12 @@ resource "postgresql_grant" "crawler_queue_manager_user_pages_table_read" {
   objects     = ["pages"]
   privileges  = ["SELECT"]
 }
+
+resource "postgresql_grant" "crawler_queue_manager_structured_crawl_log_table_read" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.crawler_queue_manager_user.name
+  schema      = "public"
+  object_type = "table"
+  objects     = ["structured_crawler_logs"]
+  privileges  = ["SELECT"]
+}
