@@ -87,6 +87,7 @@ module "ecs" {
   rds_sg_id                             = module.rds.rds_sg_id
   rds_db_resource_id                    = module.rds.db_resource_id_v2
   crawler_db_username                   = module.database.crawler_db_username
+  lightweight_crawler_db_username       = module.database.lightweight_crawler_db_username
   minimizer_db_username                 = module.database.minimizer_db_username
   anchor_tree_generator_db_username     = module.database.anchor_tree_generator_db_username
   ecs_classifier_db_username            = module.database.ecs_classifier_db_username
@@ -122,25 +123,27 @@ module "ecs" {
   page_classifier_ecr_repo_url          = module.ecr.page_classifier_ecr_repo_uri
   information_extractor_ecr_repo_url    = module.ecr.information_extractor_ecr_repo_uri
   product_embedder_ecr_repo_url         = module.ecr.product_embedder_ecr_repo_uri
+  lightweight_crawler_v2_ecr_repo_url   = module.ecr.furniture_lightweight_crawler_v2_ecr_repo_uri
   ecs_embedder_db_username              = module.database.ecs_embedder_db_username
   furniture_db_name                     = module.database.furniture_db_name
 }
 
 module "github_actions" {
-  source                         = "./modules/github_actions"
-  project                        = var.project
-  github_organization            = var.github_organization
-  crawler_repo_arn               = module.ecr.furniture_crawler_ecr_repo_arn
-  crawler_queue_manager_repo_arn = module.ecr.furniture_crawler_queue_manager_ecr_repo_arn
-  html_minimizer_repo_arn        = module.ecr.html_minimizer_ecr_repo_arn
-  search_api_repo_arn            = module.ecr.furniture_search_api_ecr_repo_arn
-  auth_api_repo_arn              = module.ecr.furniture_auth_api_ecr_repo_arn
-  analytics_repo_arn             = module.ecr.furniture_analytics_ecr_repo_arn
-  anchor_tree_generator_repo_arn = module.ecr.anchor_tree_generator_ecr_repo_arn
-  page_classifier_repo_arn       = module.ecr.page_classifier_ecr_repo_arn
-  information_extractor_repo_arn = module.ecr.information_extractor_ecr_repo_arn
-  product_embedder_repo_arn      = module.ecr.product_embedder_ecr_repo_arn
-  sagemaker_s3_bucket_arn        = module.sagemaker.sagemaker_storage_s3_bucket_arn
+  source                          = "./modules/github_actions"
+  project                         = var.project
+  github_organization             = var.github_organization
+  crawler_repo_arn                = module.ecr.furniture_crawler_ecr_repo_arn
+  lightweight_crawler_v2_repo_arn = module.ecr.furniture_lightweight_crawler_v2_ecr_repo_arn
+  crawler_queue_manager_repo_arn  = module.ecr.furniture_crawler_queue_manager_ecr_repo_arn
+  html_minimizer_repo_arn         = module.ecr.html_minimizer_ecr_repo_arn
+  search_api_repo_arn             = module.ecr.furniture_search_api_ecr_repo_arn
+  auth_api_repo_arn               = module.ecr.furniture_auth_api_ecr_repo_arn
+  analytics_repo_arn              = module.ecr.furniture_analytics_ecr_repo_arn
+  anchor_tree_generator_repo_arn  = module.ecr.anchor_tree_generator_ecr_repo_arn
+  page_classifier_repo_arn        = module.ecr.page_classifier_ecr_repo_arn
+  information_extractor_repo_arn  = module.ecr.information_extractor_ecr_repo_arn
+  product_embedder_repo_arn       = module.ecr.product_embedder_ecr_repo_arn
+  sagemaker_s3_bucket_arn         = module.sagemaker.sagemaker_storage_s3_bucket_arn
 }
 
 module "rds" {

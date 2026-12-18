@@ -37,7 +37,7 @@ module "crawler_queue_manager" {
   source                            = "./crawler_queue_manager"
   crawler_sqs_queue_arn             = var.crawler_sqs_queue_arn
   ecr_repo_url                      = var.crawler_ecr_repo_url
-  image_tag                         = "53ecf6d545a3f7c51aa915c92389139f449cf2b8"
+  image_tag                         = "14af901fbf23be61ad93cf270d2ed0444dea9fd0"
   project                           = var.project
   database_credentials_secret_arn   = var.database_credentials_secret_arn
   crawler_sqs_queue_url             = var.crawler_sqs_queue_url
