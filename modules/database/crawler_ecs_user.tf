@@ -19,6 +19,23 @@ resource "postgresql_grant" "crawler_ecs_user_schema_usage" {
   privileges  = ["USAGE"]
 }
 
+resource "postgresql_grant" "crawler_ecs_user_analytics_schema_usage" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.crawler_ecs_user.name
+  schema      = "analytics"
+  object_type = "schema"
+  privileges  = ["USAGE"]
+}
+
+resource "postgresql_grant" "crawler_ecs_user_domain_error_rates_read" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.crawler_ecs_user.name
+  schema      = "analytics"
+  object_type = "table"
+  objects     = ["crawler_domain_error_rates"]
+  privileges  = ["SELECT"]
+}
+
 resource "postgresql_grant" "crawler_ecs_user_pages_table_write" {
   database    = local.db_credentials.database_name
   role        = postgresql_role.crawler_ecs_user.name

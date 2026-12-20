@@ -41,7 +41,7 @@ resource "aws_lambda_function" "crawler_queue_manager_lambda_function" {
       PG_USER                   = var.crawler_queue_manager_db_username
       PG_DATABASE               = "furniture"
       SQS_QUEUE_URL             = var.crawler_sqs_queue_url
-      FETCH_AMOUNT              = "40000"
+      FETCH_AMOUNT              = "20000"
       DATABASE_CREDENTIALS_TYPE = "rds_iam"
       SQS_QUEUE_THRESHOLD       = "50"
       DELETION_INTERVAL_DAYS    = "3"

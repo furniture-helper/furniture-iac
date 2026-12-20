@@ -66,7 +66,7 @@ variable "github_organization" {
 variable "primary_crawler_schedule_expression" {
   description = "EventBridge schedule expression for the primary-region crawler task"
   type        = string
-  default     = "cron(0/20 * * * ? *)"
+  default     = "cron(0/40 * * * ? *)"
 }
 
 variable "secondary_crawler_schedule_expression" {

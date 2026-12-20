@@ -54,8 +54,8 @@ locals {
   container = {
     name      = "furniture-crawler"
     image     = "${var.ecr_repo_urls[data.aws_region.current.region]}:${var.image_tag}"
-    cpu       = 512
-    memory    = 4096
+    cpu       = 1024
+    memory    = 8192
     essential = true
 
     logConfiguration = {
@@ -76,9 +76,9 @@ locals {
       { name = "PG_HOST", value = var.rds_db_endpoint },
       { name = "PG_PORT", value = "5432" },
       { name = "PG_DATABASE", value = var.furniture_db_name },
-      { name = "MAX_CONCURRENCY", value = "3" },
-      { name = "MAX_REQUESTS_PER_MINUTE", value = "25" },
-      { name = "MAX_REQUESTS_PER_CRAWL", value = "300" },
+      { name = "MAX_CONCURRENCY", value = "8" },
+      { name = "MAX_REQUESTS_PER_MINUTE", value = "50" },
+      { name = "MAX_REQUESTS_PER_CRAWL", value = "500" },
       { name = "NODE_OPTIONS", value = "--max-old-space-size=8192" },
       { name = "CRAWLEE_AVAILABLE_MEMORY_RATIO", value = "0.8" },
       { name = "LOG_LEVEL", value = "info" },
