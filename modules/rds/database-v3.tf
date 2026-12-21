@@ -1,0 +1,52 @@
+resource "aws_db_instance" "db_instance_v3" {
+  # checkov:skip=CKV_AWS_354 "Not required to encrypt performance insights at this time"
+  # checkov:skip=CKV_AWS_157 "I cannot afford multi-AZ at this time"
+  # checkov:skip=CKV_AWS_129: "Cannot afford logging."
+  identifier                          = "${var.project}-db-instance-v3"
+  engine                              = "postgres"
+  engine_version                      = "17.9"
+  instance_class                      = "db.t4g.small"
+  db_name                             = local.db_creds.database_name
+  username                            = local.db_creds.username
+  password                            = local.db_creds.password
+  db_subnet_group_name                = aws_db_subnet_group.rds_subnet_group_v2.name
+  vpc_security_group_ids              = [aws_security_group.rds_sg.id]
+  allocated_storage                   = 20
+  storage_type                        = "gp3"
+  storage_encrypted                   = true
+  backup_retention_period             = 7
+  publicly_accessible                 = var.allow_public_connections
+  monitoring_interval                 = 60
+  monitoring_role_arn                 = aws_iam_role.rds_enhanced_monitoring.arn
+  performance_insights_enabled        = true
+  parameter_group_name                = aws_db_parameter_group.rds_parameter_group_v2.name
+  skip_final_snapshot                 = false
+  final_snapshot_identifier           = "${var.project}-rds-v3-final-snapshot"
+  apply_immediately                   = true
+  iam_database_authentication_enabled = true
+  auto_minor_version_upgrade          = true
+  deletion_protection                 = true
+  enabled_cloudwatch_logs_exports     = []
+  copy_tags_to_snapshot               = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
+
+  tags = {
+    Name    = "${var.project}-db-instance-v3"
+    Project = var.project
+  }
+}
+
+output "db_endpoint_v3" {
+  value = aws_db_instance.db_instance_v3.address
+}
+
+output "db_instance_id_v3" {
+  value = aws_db_instance.db_instance_v3.id
+}
+
+output "db_resource_id_v3" {
+  value = aws_db_instance.db_instance_v3.resource_id
+}

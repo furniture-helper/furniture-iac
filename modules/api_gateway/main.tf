@@ -44,6 +44,7 @@ locals {
     "/products/source-crawled-page"   = ["get"]
     "/products/source-minimized-page" = ["get"]
     "/correct"                        = ["post"]
+    "/favourites"                     = ["get", "post", "delete"]
   }
 
   search_api_gateway_response_types = toset([
@@ -58,7 +59,7 @@ locals {
   search_api_gateway_response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.search_api_error_origin}'"
     "gatewayresponse.header.Access-Control-Allow-Headers" = "'Content-Type,Authorization'"
-    "gatewayresponse.header.Access-Control-Allow-Methods" = "'GET,POST,OPTIONS'"
+    "gatewayresponse.header.Access-Control-Allow-Methods" = "'GET,POST,DELETE,OPTIONS'"
   }
 
   search_api_lambda_operation = {
