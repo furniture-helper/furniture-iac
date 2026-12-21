@@ -18,6 +18,16 @@ variable "search_v2_domain_name" {
   type        = string
 }
 
+variable "search_v2_legacy_domain_name" {
+  description = "Legacy Search V2 domain name"
+  type        = string
+}
+
+variable "search_v2_gen3_app_domain" {
+  description = "Default Amplify Gen 3 domain for Search V2"
+  type        = string
+}
+
 variable "search_app_domain_name" {
   description = "Legacy Search app domain name"
   type        = string
