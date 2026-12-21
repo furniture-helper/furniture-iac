@@ -27,6 +27,24 @@ resource "postgresql_grant" "search_api_user_analytics_schema_usage" {
   privileges  = ["USAGE"]
 }
 
+resource "postgresql_grant" "search_api_user_auth_schema_usage" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "auth"
+  object_type = "schema"
+  privileges  = ["USAGE"]
+}
+
+resource "postgresql_grant" "search_api_user_auth_users_user_id_read" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "auth"
+  object_type = "column"
+  objects     = ["users"]
+  columns     = ["user_id"]
+  privileges  = ["SELECT"]
+}
+
 resource "postgresql_grant" "search_api_user_product_metadata_read" {
   database    = local.db_credentials.database_name
   role        = postgresql_role.search_api_user.name
@@ -81,15 +99,6 @@ resource "postgresql_grant" "search_api_user_products_embeddings_finetuned_768_2
   privileges  = ["SELECT"]
 }
 
-resource "postgresql_grant" "search_api_user_products_embeddings_768_table_read" {
-  database    = local.db_credentials.database_name
-  role        = postgresql_role.search_api_user.name
-  schema      = "public"
-  object_type = "table"
-  objects     = ["products_embeddings_768"]
-  privileges  = ["SELECT"]
-}
-
 resource "postgresql_grant" "search_api_user_pages_table_read" {
   database    = local.db_credentials.database_name
   role        = postgresql_role.search_api_user.name
@@ -106,6 +115,15 @@ resource "postgresql_grant" "search_api_user_minimized_pages_table_read" {
   object_type = "table"
   objects     = ["minimized_pages"]
   privileges  = ["SELECT"]
+}
+
+resource "postgresql_grant" "search_api_user_favourites_table_write" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "public"
+  object_type = "table"
+  objects     = ["favourites"]
+  privileges  = ["SELECT", "INSERT", "UPDATE"]
 }
 
 resource "postgresql_grant" "search_api_user_matching_products_table_write" {

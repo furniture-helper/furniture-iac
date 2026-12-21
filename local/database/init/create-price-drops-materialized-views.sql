@@ -12,8 +12,9 @@ WITH latest_product_inferences AS
                               ON classification.url = inferred.url
           WHERE page.is_active IS TRUE
             AND classification.type = 'product'
-            AND inferred.last_inferred_at >= NOW() - INTERVAL '14 days'
+            AND inferred.last_inferred_at >= NOW() - INTERVAL '1 days'
             AND inferred.last_inferred_at < NOW()
+            AND inferred.in_stock IS TRUE
             AND inferred.product_price IS NOT NULL),
      price_comparisons AS
          (SELECT inference.url,
@@ -81,9 +82,10 @@ WITH latest_product_inferences AS
                               ON classification.url = inferred.url
           WHERE page.is_active IS TRUE
             AND classification.type = 'product'
-            AND inferred.last_inferred_at >= NOW() - INTERVAL '14 days'
+            AND inferred.last_inferred_at >= NOW() - INTERVAL '1 days'
             AND inferred.last_inferred_at < NOW()
-            AND inferred.product_price IS NOT NULL),
+            AND inferred.product_price IS NOT NULL
+            AND inferred.in_stock IS TRUE),
      price_comparisons AS
          (SELECT inference.url,
                  inference.domain,
@@ -144,15 +146,35 @@ SELECT cron.unschedule(jobid)
 FROM cron.job
 WHERE jobname = 'refresh_top_10_product_price_drops_absolute';
 
--- pg_cron defaults to GMT; 19:30 GMT is 01:00 at GMT+05:30.
 SELECT cron.schedule(
                'refresh_top_10_product_price_drops_relative',
-               '30 19 * * *',
-               'REFRESH MATERIALIZED VIEW analytics.top_10_product_price_drops_relative'
+               '0 21 * * *',
+               'REFRESH MATERIALIZED VIEW analytics.top_product_price_drops_relative'
        );
 
 SELECT cron.schedule(
                'refresh_top_10_product_price_drops_absolute',
-               '30 19 * * *',
-               'REFRESH MATERIALIZED VIEW analytics.top_10_product_price_drops_absolute'
+               '0 21 * * *',
+               'REFRESH MATERIALIZED VIEW analytics.top_product_price_drops_absolute'
        );
+
+
+DROP materialized view analytics.top_product_price_drops_relative
+
+SELECT jobid, schedule, command, database, username, active
+FROM cron.job
+ORDER BY jobid;
+
+GRANT SELECT ON analytics.top_product_price_drops_relative TO search_api_user;
+GRANT SELECT ON analytics.top_product_price_drops_absolute TO search_api_user;
+
+SELECT d.start_time, d.end_time, d.status, d.return_message
+FROM cron.job AS j
+         JOIN cron.job_run_details AS d USING (jobid)
+WHERE j.jobname = 'refresh_top_10_product_price_drops_relative'
+ORDER BY d.start_time DESC
+LIMIT 1;
+
+REFRESH MATERIALIZED VIEW analytics.top_product_price_drops_relative
+REFRESH MATERIALIZED VIEW analytics.top_product_price_drops_absolute
+

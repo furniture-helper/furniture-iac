@@ -86,7 +86,7 @@ module "ecs" {
   crawler_ecr_repo_urls                 = module.ecr.furniture_crawler_ecr_regional_uris
   crawler_s3_bucket_arn                 = module.s3.crawler_storage_s3_bucket_arn
   rds_sg_id                             = module.rds.rds_sg_id
-  rds_db_resource_id                    = module.rds.db_resource_id_v2
+  rds_db_resource_id                    = module.rds.db_resource_id_v3
   crawler_db_username                   = module.database.crawler_db_username
   lightweight_crawler_db_username       = module.database.lightweight_crawler_db_username
   minimizer_db_username                 = module.database.minimizer_db_username
@@ -95,7 +95,7 @@ module "ecs" {
   ecs_extractor_db_username             = module.database.ecs_extractor_db_username
   ecs_analytics_db_username             = module.database.ecs_analytics_db_username
   database_credentials_secret_arn       = module.rds.database_credentials_secret_arn
-  rds_db_endpoint                       = module.rds.db_endpoint_v2
+  rds_db_endpoint                       = module.rds.db_endpoint_v3
   shared_services_region                = var.region
   crawler_sqs_queue_url                 = module.sqs.crawler_queue_url
   crawler_sqs_queue_arn                 = module.sqs.crawler_queue_arn
@@ -172,9 +172,9 @@ module "lambda" {
   crawler_sqs_queue_url             = module.sqs.crawler_queue_url
   search_api_db_username            = module.database.search_api_db_username
   crawler_queue_manager_db_username = module.database.crawler_queue_manager_db_username
-  rds_db_resource_id                = module.rds.db_resource_id_v2
+  rds_db_resource_id                = module.rds.db_resource_id_v3
   shared_services_region            = var.region
-  rds_db_endpoint                   = module.rds.db_endpoint_v2
+  rds_db_endpoint                   = module.rds.db_endpoint_v3
   frontend_origins                  = local.search_frontend_origins
   crawler_storage_s3_bucket         = module.s3.crawler_storage_s3_bucket_name
   minimized_pages_s3_bucket         = module.s3.minimized_html_storage_s3_bucket_name
@@ -182,8 +182,8 @@ module "lambda" {
   auth_api_ecr_repo_url             = module.ecr.furniture_auth_api_ecr_repo_uri
   auth_api_db_username              = module.database.auth_api_db_username
   auth_api_db_name                  = module.database.furniture_db_name
-  auth_api_db_resource_id           = module.rds.db_resource_id_v2
-  auth_api_rds_db_endpoint          = module.rds.db_endpoint_v2
+  auth_api_db_resource_id           = module.rds.db_resource_id_v3
+  auth_api_rds_db_endpoint          = module.rds.db_endpoint_v3
   auth_api_shared_services_region   = var.region
   auth_api_frontend_url             = local.auth_api_frontend_url
   auth_api_search_frontend_urls     = [for domain in local.search_frontend_origins : "https://${domain}"]
@@ -213,7 +213,7 @@ module "amplify" {
   project                          = var.project
   database_credentials_secret_arn  = module.rds.database_credentials_secret_arn
   database_credentials_secret_name = module.rds.database_credentials_secret_name
-  db_endpoint                      = module.rds.db_endpoint_v2
+  db_endpoint                      = module.rds.db_endpoint_v3
   s3_minimized_html_bucket_name    = module.s3.minimized_html_storage_s3_bucket_name
   s3_raw_html_bucket_name          = module.s3.crawler_storage_s3_bucket_name
   search_api_base_url              = module.r53.custom_domain_url
@@ -229,7 +229,7 @@ module "sagemaker" {
   source                   = "./modules/sagemaker"
   project                  = var.project
   database_credentials_arn = module.rds.database_credentials_secret_arn
-  rds_db_endpoint          = module.rds.db_endpoint_v2
+  rds_db_endpoint          = module.rds.db_endpoint_v3
 }
 
 module "api_gateway" {
@@ -248,22 +248,37 @@ module "kafka" {
   project                                 = var.project
   vpc_id                                  = module.vpc.primary_vpc_id
   subnet_id                               = module.vpc.primary_public_subnet_ids[0]
-  rds_db_endpoint                         = module.rds.db_endpoint_v2
+  rds_db_endpoint                         = module.rds.db_endpoint_v3
   metabase_user                           = module.database.metabase_user
   metabase_user_db_credentials_secret_arn = module.database.metabase_user_db_credentials_secret_arn
 }
 
 module "database" {
   source                           = "./modules/database"
-  rds_endpoint                     = module.rds.db_endpoint_v2
+  rds_endpoint                     = module.rds.db_endpoint_v3
   db_iam_auth_token                = var.db_iam_auth_token
   database_credentials_secret_name = module.rds.database_credentials_secret_name
   project                          = var.project
 }
 
-output "db_endpoint_v2" {
-  description = "RDS Database Endpoint v2"
-  value       = module.rds.db_endpoint_v2
+# output "db_endpoint_v3" {
+#   description = "RDS Database Endpoint v2"
+#   value       = module.rds.db_endpoint_v3
+# }
+
+output "db_endpoint_v3" {
+  description = "RDS Database Endpoint v3"
+  value       = module.rds.db_endpoint_v3
+}
+
+output "db_instance_id_v3" {
+  description = "RDS Database Instance ID v3"
+  value       = module.rds.db_instance_id_v3
+}
+
+output "db_resource_id_v3" {
+  description = "RDS Database Resource ID v3"
+  value       = module.rds.db_resource_id_v3
 }
 
 output "furniture_kaneel_xyz_nameservers" {
