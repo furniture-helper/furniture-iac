@@ -143,3 +143,12 @@ resource "postgresql_grant" "search_api_user_corrections_table_write" {
   objects     = ["page_labels_corrections"]
   privileges  = ["SELECT", "INSERT", "UPDATE"]
 }
+
+resource "postgresql_grant" "search_api_user_product_similarity_labels_table_write" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "public"
+  object_type = "table"
+  objects     = ["product_similarity_labels"]
+  privileges  = ["SELECT", "INSERT", "UPDATE"]
+}

@@ -1,3 +1,30 @@
+variable "project" {
+  type = string
+}
+
+variable "private_subnet_ids" {
+  type = list(string)
+}
+
+variable "public_subnet_ids" {
+  type = list(string)
+}
+
+variable "allow_public_connections" {
+  type    = bool
+  default = false
+}
+
+resource "aws_db_subnet_group" "rds_subnet_group_v2" {
+  name       = "${var.project}-db-subnet-group-v2"
+  subnet_ids = var.allow_public_connections ? var.public_subnet_ids : var.private_subnet_ids
+
+  tags = {
+    Name    = "${var.project}-db-subnet-group-v2"
+    Project = var.project
+  }
+}
+
 resource "aws_db_instance" "db_instance_v3" {
   # checkov:skip=CKV_AWS_354 "Not required to encrypt performance insights at this time"
   # checkov:skip=CKV_AWS_157 "I cannot afford multi-AZ at this time"
@@ -35,6 +62,66 @@ resource "aws_db_instance" "db_instance_v3" {
 
   tags = {
     Name    = "${var.project}-db-instance-v3"
+    Project = var.project
+  }
+}
+
+resource "aws_db_parameter_group" "rds_parameter_group_v2" {
+  name        = "${var.project}-rds-pg-v2"
+  family      = "postgres17"
+  description = "RDS default parameter group"
+
+  parameter {
+    name  = "log_statement"
+    value = "none"
+  }
+
+  parameter {
+    name  = "log_min_duration_statement"
+    value = "-1"
+  }
+
+  parameter {
+    name  = "idle_session_timeout"
+    value = "60000"
+  }
+
+  parameter {
+    name  = "idle_in_transaction_session_timeout"
+    value = "60000"
+  }
+
+  parameter {
+    name  = "statement_timeout"
+    value = "120000"
+  }
+
+  parameter {
+    name         = "rds.logical_replication"
+    value        = "1"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    apply_method = "pending-reboot"
+    name         = "rds.force_ssl"
+    value        = "1"
+  }
+
+  parameter {
+    name         = "shared_preload_libraries"
+    value        = "pg_cron"
+    apply_method = "pending-reboot"
+  }
+
+  parameter {
+    name         = "cron.database_name"
+    value        = "furniture"
+    apply_method = "pending-reboot"
+  }
+
+  tags = {
+    Name    = "${var.project}-rds-pg"
     Project = var.project
   }
 }

@@ -144,6 +144,7 @@ module "github_actions" {
   page_classifier_repo_arn        = module.ecr.page_classifier_ecr_repo_arn
   information_extractor_repo_arn  = module.ecr.information_extractor_ecr_repo_arn
   product_embedder_repo_arn       = module.ecr.product_embedder_ecr_repo_arn
+  frontend_v2_repo_arn            = module.ecr.furniture_frontend_v2_ecr_repo_arn
   sagemaker_s3_bucket_arn         = module.sagemaker.sagemaker_storage_s3_bucket_arn
 }
 

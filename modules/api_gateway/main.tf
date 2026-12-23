@@ -41,6 +41,7 @@ locals {
 
   search_api_authenticated_routes = {
     "/products/mark-matching"         = ["post"]
+    "/products/mark-similarity"       = ["post"]
     "/products/source-crawled-page"   = ["get"]
     "/products/source-minimized-page" = ["get"]
     "/correct"                        = ["post"]
@@ -232,8 +233,8 @@ resource "aws_api_gateway_method_settings" "search_api" {
   settings {
     logging_level          = "INFO"
     metrics_enabled        = true
-    throttling_burst_limit = 100
-    throttling_rate_limit  = 1
+    throttling_burst_limit = 5000
+    throttling_rate_limit  = 500
   }
 }
 
