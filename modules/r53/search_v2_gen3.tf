@@ -1,32 +1,36 @@
 resource "aws_route53_record" "search_v2_gen3_routing" {
   for_each = {
     wherecanibuythis_apex = {
-      zone_id = aws_route53_zone.wherecanibuythis_lk.zone_id
-      name    = var.search_v2_domain_name
-      type    = "A"
-      ttl     = 300
-      records = ["3.173.11.51"]
+      zone_id              = aws_route53_zone.wherecanibuythis_lk.zone_id
+      name                 = var.search_v2_domain_name
+      type                 = "A"
+      ttl                  = null
+      records              = null
+      use_cloudfront_alias = true
     }
     wherecanibuythis_www = {
-      zone_id = aws_route53_zone.wherecanibuythis_lk.zone_id
-      name    = "www.${var.search_v2_domain_name}"
-      type    = "CNAME"
-      ttl     = 300
-      records = ["${var.search_v2_gen3_app_domain}."]
+      zone_id              = aws_route53_zone.wherecanibuythis_lk.zone_id
+      name                 = "www.${var.search_v2_domain_name}"
+      type                 = "A"
+      ttl                  = null
+      records              = null
+      use_cloudfront_alias = true
     }
     legacy_apex = {
-      zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-      name    = var.search_v2_legacy_domain_name
-      type    = "CNAME"
-      ttl     = 300
-      records = ["${var.search_v2_gen3_app_domain}."]
+      zone_id              = aws_route53_zone.furniture_kaneel_xyz.zone_id
+      name                 = var.search_v2_legacy_domain_name
+      type                 = "CNAME"
+      ttl                  = 300
+      records              = ["${var.search_v2_gen3_app_domain}."]
+      use_cloudfront_alias = false
     }
     legacy_www = {
-      zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-      name    = "www.${var.search_v2_legacy_domain_name}"
-      type    = "CNAME"
-      ttl     = 300
-      records = ["${var.search_v2_gen3_app_domain}."]
+      zone_id              = aws_route53_zone.furniture_kaneel_xyz.zone_id
+      name                 = "www.${var.search_v2_legacy_domain_name}"
+      type                 = "CNAME"
+      ttl                  = 300
+      records              = ["${var.search_v2_gen3_app_domain}."]
+      use_cloudfront_alias = false
     }
   }
 
@@ -36,6 +40,16 @@ resource "aws_route53_record" "search_v2_gen3_routing" {
   type            = each.value.type
   ttl             = each.value.ttl
   records         = each.value.records
+
+  dynamic "alias" {
+    for_each = each.value.use_cloudfront_alias ? [true] : []
+
+    content {
+      name                   = aws_cloudfront_distribution.search_frontend_v2.domain_name
+      zone_id                = aws_cloudfront_distribution.search_frontend_v2.hosted_zone_id
+      evaluate_target_health = false
+    }
+  }
 }
 
 resource "aws_route53_record" "search_v2_gen3_verification" {

@@ -1,3 +1,12 @@
+terraform {
+  required_providers {
+    aws = {
+      source                = "hashicorp/aws"
+      configuration_aliases = [aws.us_east_1]
+    }
+  }
+}
+
 variable "project" {
   type        = string
   description = "Project name"
@@ -25,6 +34,11 @@ variable "search_v2_legacy_domain_name" {
 
 variable "search_v2_gen3_app_domain" {
   description = "Default Amplify Gen 3 domain for Search V2"
+  type        = string
+}
+
+variable "search_frontend_v2_origin_ip" {
+  description = "Persistent public IP of the Search Frontend V2 ECS host"
   type        = string
 }
 
