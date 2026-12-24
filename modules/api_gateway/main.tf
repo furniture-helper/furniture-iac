@@ -41,6 +41,7 @@ locals {
 
   search_api_authenticated_routes = {
     "/products/mark-matching"         = ["post"]
+    "/products/mark-similarity"       = ["post"]
     "/products/source-crawled-page"   = ["get"]
     "/products/source-minimized-page" = ["get"]
     "/correct"                        = ["post"]
@@ -55,6 +56,13 @@ locals {
     "DEFAULT_4XX",
     "DEFAULT_5XX"
   ])
+
+  search_api_gateway_response_status_codes = {
+    ACCESS_DENIED  = "403"
+    THROTTLED      = "429"
+    QUOTA_EXCEEDED = "429"
+    UNAUTHORIZED   = "401"
+  }
 
   search_api_gateway_response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.search_api_error_origin}'"
@@ -169,6 +177,10 @@ resource "aws_api_gateway_gateway_response" "search_api_cors" {
   rest_api_id         = aws_api_gateway_rest_api.search_api.id
   response_type       = each.value
   response_parameters = local.search_api_gateway_response_parameters
+  response_templates = {
+    "application/json" = "{\"message\":$context.error.messageString}"
+  }
+  status_code = lookup(local.search_api_gateway_response_status_codes, each.value, null)
 }
 
 resource "aws_api_gateway_deployment" "search_api" {
@@ -232,8 +244,8 @@ resource "aws_api_gateway_method_settings" "search_api" {
   settings {
     logging_level          = "INFO"
     metrics_enabled        = true
-    throttling_burst_limit = 100
-    throttling_rate_limit  = 1
+    throttling_burst_limit = 5000
+    throttling_rate_limit  = 500
   }
 }
 

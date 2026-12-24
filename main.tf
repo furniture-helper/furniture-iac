@@ -22,11 +22,17 @@ provider "aws" {
   region = var.tertiary_region
 }
 
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+}
+
 locals {
   furniture_domain_name         = "furniture.kaneel.xyz"
   search_app_domain_name        = "search.${local.furniture_domain_name}"
   search_v2_legacy_domain_name  = "search-v2.${local.furniture_domain_name}"
   search_v2_domain_name         = "wherecanibuythis.lk"
+  search_v2_gen3_app_domain     = "furniture-search-v2-gen3-preview.amplify.app"
   search_api_legacy_domain_name = "api.${local.search_app_domain_name}"
   search_v2_api_domain_name     = "api.${local.search_v2_domain_name}"
 
@@ -143,6 +149,7 @@ module "github_actions" {
   page_classifier_repo_arn        = module.ecr.page_classifier_ecr_repo_arn
   information_extractor_repo_arn  = module.ecr.information_extractor_ecr_repo_arn
   product_embedder_repo_arn       = module.ecr.product_embedder_ecr_repo_arn
+  frontend_v2_repo_arn            = module.ecr.furniture_frontend_v2_ecr_repo_arn
   sagemaker_s3_bucket_arn         = module.sagemaker.sagemaker_storage_s3_bucket_arn
 }
 
@@ -190,7 +197,11 @@ module "lambda" {
 }
 
 module "r53" {
-  source                        = "./modules/r53"
+  source = "./modules/r53"
+  providers = {
+    aws           = aws
+    aws.us_east_1 = aws.us_east_1
+  }
   project                       = var.project
   search_api_rest_api_id        = module.api_gateway.search_api_id
   search_api_stage_name         = module.api_gateway.search_api_stage_name
@@ -203,6 +214,9 @@ module "r53" {
   search_api_legacy_domain_name = local.search_api_legacy_domain_name
   search_v2_api_domain_name     = local.search_v2_api_domain_name
   search_v2_domain_name         = local.search_v2_domain_name
+  search_v2_legacy_domain_name  = local.search_v2_legacy_domain_name
+  search_v2_gen3_app_domain     = local.search_v2_gen3_app_domain
+  search_frontend_v2_origin_ip  = module.search_frontend_v2.public_ip
 }
 
 module "amplify" {
@@ -214,15 +228,23 @@ module "amplify" {
   s3_minimized_html_bucket_name    = module.s3.minimized_html_storage_s3_bucket_name
   s3_raw_html_bucket_name          = module.s3.crawler_storage_s3_bucket_name
   search_api_base_url              = module.r53.custom_domain_url
-  search_v2_api_base_url           = module.r53.wherecanibuythis_api_url
   search_v2_site_url               = module.r53.wherecanibuythis_site_url
   auth_api_base_url                = module.r53.auth_api_custom_domain_url
   auth_app_domain_name             = "auth.${local.search_v2_domain_name}"
   search_app_domain_name           = local.search_app_domain_name
-  search_v2_legacy_domain_name     = local.search_v2_legacy_domain_name
-  search_v2_domain_name            = local.search_v2_domain_name
   furniture_domain_name            = local.furniture_domain_name
   wherecanibuythis_zone_id         = module.r53.wherecanibuythis_lk_zone_id
+}
+
+module "search_frontend_v2" {
+  source = "./modules/search_frontend_v2"
+
+  project          = var.project
+  vpc_id           = module.vpc.primary_vpc_id
+  public_subnet_id = module.vpc.primary_public_subnet_ids[0]
+  ecr_repository   = module.ecr.furniture_frontend_v2_ecr_repo_uri
+  ecs_cluster_arn  = module.ecs.primary_ecs_cluster_arn
+  ecs_cluster_name = module.ecs.primary_ecs_cluster_name
 }
 
 module "sagemaker" {
@@ -322,8 +344,18 @@ output "auth_api_custom_domain_endpoint" {
 }
 
 output "search_v2_custom_domain_endpoint" {
-  description = "Search V2 app endpoint on its custom domain"
-  value       = module.amplify.search_v2_custom_domain_endpoint
+  description = "Search V2 endpoint on its Gen 3 custom domain"
+  value       = local.search_v2_domain_name
+}
+
+output "search_frontend_v2_ec2_public_ip" {
+  description = "Persistent public IP address of the Search Frontend V2 ECS host"
+  value       = module.search_frontend_v2.public_ip
+}
+
+output "search_frontend_v2_cloudfront_domain_name" {
+  description = "CloudFront domain name serving Search Frontend V2"
+  value       = module.r53.search_frontend_v2_cloudfront_domain_name
 }
 
 output "auth_frontend_endpoint" {
