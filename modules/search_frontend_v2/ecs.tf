@@ -13,6 +13,7 @@ locals {
 }
 
 resource "aws_security_group" "search_frontend_v2_host" {
+  # checkov:skip=CKV_AWS_382: "Requires egress to the internet for ECS agent and SSM agent to function"
   name        = "${var.project}-search-frontend-v2-host"
   description = "Allow HTTP requests from CloudFront only"
   vpc_id      = var.vpc_id
@@ -40,12 +41,14 @@ resource "aws_security_group" "search_frontend_v2_host" {
 }
 
 resource "aws_instance" "search_frontend_v2" {
+  # checkov:skip=CKV_AWS_126: "Detailed monitoring is too expensive for this instance"
   ami                         = data.aws_ssm_parameter.ecs_optimized_arm64_ami.value
   instance_type               = "t4g.small"
   subnet_id                   = var.public_subnet_id
   vpc_security_group_ids      = [aws_security_group.search_frontend_v2_host.id]
   iam_instance_profile        = aws_iam_instance_profile.ecs_instance.name
   associate_public_ip_address = false
+  ebs_optimized               = true
   user_data                   = <<-EOT
     #!/bin/bash
     echo "ECS_CLUSTER=${var.ecs_cluster_name}" >> /etc/ecs/ecs.config
@@ -94,8 +97,10 @@ resource "aws_eip_association" "search_frontend_v2" {
 }
 
 resource "aws_cloudwatch_log_group" "search_frontend_v2" {
+  # checkov:skip=CKV_AWS_338: "CloudWatch log group retention is set to 14 days, which is sufficient for this application"
+  # checkov:skip=CKV_AWS_158: "KMS encryption is not required for this log group"
   name              = "/aws/ecs/search-frontend-v2"
-  retention_in_days = 30
+  retention_in_days = 14
 
   tags = {
     Project = var.project
@@ -112,9 +117,10 @@ resource "aws_ecs_task_definition" "search_frontend_v2" {
   execution_role_arn       = aws_iam_role.task_execution.arn
   container_definitions = jsonencode([
     {
-      name      = "search-frontend-v2"
-      image     = "${var.ecr_repository}:${local.image_tag}"
-      essential = true
+      name                   = "search-frontend-v2"
+      image                  = "${var.ecr_repository}:${local.image_tag}"
+      essential              = true
+      readonlyRootFilesystem = true
       portMappings = [
         {
           containerPort = 3000
