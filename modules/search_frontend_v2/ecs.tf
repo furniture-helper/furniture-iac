@@ -9,7 +9,7 @@ data "aws_ec2_managed_prefix_list" "cloudfront_origin_facing" {
 }
 
 locals {
-  image_tag = "473404693889ae7d56c04a3bf1ae085e50fa95eb"
+  image_tag = "78d21914e37677b5a0172feb9842b0d3ed3ddaa5"
 }
 
 resource "aws_security_group" "search_frontend_v2_host" {
@@ -53,9 +53,13 @@ resource "aws_instance" "search_frontend_v2" {
 
   root_block_device {
     encrypted             = true
-    volume_size           = 20
+    volume_size           = 30
     volume_type           = "gp3"
     delete_on_termination = true
+  }
+
+  lifecycle {
+    ignore_changes = [associate_public_ip_address]
   }
 
   metadata_options {

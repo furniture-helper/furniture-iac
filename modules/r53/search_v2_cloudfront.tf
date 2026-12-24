@@ -1,5 +1,26 @@
-data "aws_cloudfront_cache_policy" "caching_disabled" {
-  name = "Managed-CachingDisabled"
+resource "aws_cloudfront_cache_policy" "search_frontend_v2" {
+  name        = "${var.project}-search-frontend-v2"
+  comment     = "Cache search frontend responses by query string with a 60-second default TTL."
+  default_ttl = 60
+  max_ttl     = 86400
+  min_ttl     = 0
+
+  parameters_in_cache_key_and_forwarded_to_origin {
+    cookies_config {
+      cookie_behavior = "none"
+    }
+
+    headers_config {
+      header_behavior = "none"
+    }
+
+    query_strings_config {
+      query_string_behavior = "all"
+    }
+
+    enable_accept_encoding_gzip   = true
+    enable_accept_encoding_brotli = true
+  }
 }
 
 data "aws_cloudfront_origin_request_policy" "all_viewer_except_host_header" {
@@ -73,7 +94,7 @@ resource "aws_wafv2_web_acl" "search_frontend_v2" {
 
     statement {
       rate_based_statement {
-        limit                 = 100
+        limit                 = 1000
         aggregate_key_type    = "IP"
         evaluation_window_sec = 300
       }
@@ -167,7 +188,7 @@ resource "aws_cloudfront_distribution" "search_frontend_v2" {
     target_origin_id         = "search-frontend-v2-ec2"
     viewer_protocol_policy   = "redirect-to-https"
     compress                 = true
-    cache_policy_id          = data.aws_cloudfront_cache_policy.caching_disabled.id
+    cache_policy_id          = aws_cloudfront_cache_policy.search_frontend_v2.id
     origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_viewer_except_host_header.id
   }
 

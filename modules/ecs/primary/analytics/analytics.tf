@@ -60,7 +60,6 @@ locals {
       { name = "PG_USER", value = var.ecs_analytics_db_username },
       { name = "PG_DATABASE", value = "furniture" },
       { name = "PG_SSLMODE", value = "require" },
-      { name = "PG_SSLMODE", value = "require" },
       { name = "MAXIMUM_RUNTIME_SECS", value = "60" },
       { name = "KAFKA_BROKERS", value = var.kafka_brokers }
     ]

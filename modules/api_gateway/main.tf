@@ -57,6 +57,13 @@ locals {
     "DEFAULT_5XX"
   ])
 
+  search_api_gateway_response_status_codes = {
+    ACCESS_DENIED  = "403"
+    THROTTLED      = "429"
+    QUOTA_EXCEEDED = "429"
+    UNAUTHORIZED   = "401"
+  }
+
   search_api_gateway_response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.search_api_error_origin}'"
     "gatewayresponse.header.Access-Control-Allow-Headers" = "'Content-Type,Authorization'"
@@ -170,6 +177,10 @@ resource "aws_api_gateway_gateway_response" "search_api_cors" {
   rest_api_id         = aws_api_gateway_rest_api.search_api.id
   response_type       = each.value
   response_parameters = local.search_api_gateway_response_parameters
+  response_templates = {
+    "application/json" = "{\"message\":$context.error.messageString}"
+  }
+  status_code = lookup(local.search_api_gateway_response_status_codes, each.value, null)
 }
 
 resource "aws_api_gateway_deployment" "search_api" {
