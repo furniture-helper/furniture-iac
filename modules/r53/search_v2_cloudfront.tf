@@ -191,6 +191,7 @@ resource "aws_wafv2_web_acl" "search_frontend_v2" {
 }
 
 resource "aws_cloudfront_distribution" "search_frontend_v2" {
+  # checkov:skip=CKV_AWS_86: "CloudFront standard logging v2 delivers access logs to CloudWatch Logs; Checkov only recognizes legacy S3 logging_config"
   # checkov:skip=CKV_AWS_374: "Geo restriction is not required for this distribution"
   # checkov:skip=CKV_AWS_310: "Failover not required for this distribution"
   # checkov:skip=CKV_AWS_305: "NextJS handles root path routing, so no default root object is required"
