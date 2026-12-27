@@ -9,7 +9,7 @@ data "aws_ec2_managed_prefix_list" "cloudfront_origin_facing" {
 }
 
 locals {
-  image_tag = "7586c5861ec48f836ca2c619988578740544ab5d"
+  image_tag = "b2e05f6385d40ba064c81ec8803d2d12ac748192"
 }
 
 resource "aws_security_group" "search_frontend_v2_host" {
