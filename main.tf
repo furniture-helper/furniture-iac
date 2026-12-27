@@ -28,19 +28,11 @@ provider "aws" {
 }
 
 locals {
-  furniture_domain_name         = "furniture.kaneel.xyz"
-  search_app_domain_name        = "search.${local.furniture_domain_name}"
-  search_v2_legacy_domain_name  = "search-v2.${local.furniture_domain_name}"
-  search_v2_domain_name         = "wherecanibuythis.lk"
-  search_v2_gen3_app_domain     = "furniture-search-v2-gen3-preview.amplify.app"
-  search_api_legacy_domain_name = "api.${local.search_app_domain_name}"
-  search_v2_api_domain_name     = "api.${local.search_v2_domain_name}"
+  furniture_domain_name     = "furniture.kaneel.xyz"
+  search_v2_domain_name     = "wherecanibuythis.lk"
+  search_v2_api_domain_name = "api.${local.search_v2_domain_name}"
 
-  search_frontend_domains = [
-    local.search_app_domain_name,
-    local.search_v2_legacy_domain_name,
-    local.search_v2_domain_name
-  ]
+  search_frontend_domains = [local.search_v2_domain_name]
 
   search_frontend_origins = flatten([
     for domain in local.search_frontend_domains : [
@@ -202,38 +194,26 @@ module "r53" {
     aws           = aws
     aws.us_east_1 = aws.us_east_1
   }
-  project                       = var.project
-  search_api_rest_api_id        = module.api_gateway.search_api_id
-  search_api_stage_name         = module.api_gateway.search_api_stage_name
-  auth_api_rest_api_id          = module.api_gateway.auth_api_rest_api_id
-  auth_api_stage_name           = module.api_gateway.auth_api_stage_name
-  auth_api_domain_name          = local.auth_api_domain_name
-  kafka_server_public_ip        = module.kafka.kafka_server_public_ip
-  furniture_domain_name         = local.furniture_domain_name
-  search_app_domain_name        = local.search_app_domain_name
-  search_api_legacy_domain_name = local.search_api_legacy_domain_name
-  search_v2_api_domain_name     = local.search_v2_api_domain_name
-  search_v2_domain_name         = local.search_v2_domain_name
-  search_v2_legacy_domain_name  = local.search_v2_legacy_domain_name
-  search_v2_gen3_app_domain     = local.search_v2_gen3_app_domain
-  search_frontend_v2_origin_ip  = module.search_frontend_v2.public_ip
+  project                      = var.project
+  search_api_rest_api_id       = module.api_gateway.search_api_id
+  search_api_stage_name        = module.api_gateway.search_api_stage_name
+  auth_api_rest_api_id         = module.api_gateway.auth_api_rest_api_id
+  auth_api_stage_name          = module.api_gateway.auth_api_stage_name
+  auth_api_domain_name         = local.auth_api_domain_name
+  kafka_server_public_ip       = module.kafka.kafka_server_public_ip
+  furniture_domain_name        = local.furniture_domain_name
+  search_v2_api_domain_name    = local.search_v2_api_domain_name
+  search_v2_domain_name        = local.search_v2_domain_name
+  search_frontend_v2_origin_ip = module.search_frontend_v2.public_ip
 }
 
 module "amplify" {
-  source                           = "./modules/amplify"
-  project                          = var.project
-  database_credentials_secret_arn  = module.rds.database_credentials_secret_arn
-  database_credentials_secret_name = module.rds.database_credentials_secret_name
-  db_endpoint                      = module.rds.db_endpoint_v3
-  s3_minimized_html_bucket_name    = module.s3.minimized_html_storage_s3_bucket_name
-  s3_raw_html_bucket_name          = module.s3.crawler_storage_s3_bucket_name
-  search_api_base_url              = module.r53.custom_domain_url
-  search_v2_site_url               = module.r53.wherecanibuythis_site_url
-  auth_api_base_url                = module.r53.auth_api_custom_domain_url
-  auth_app_domain_name             = "auth.${local.search_v2_domain_name}"
-  search_app_domain_name           = local.search_app_domain_name
-  furniture_domain_name            = local.furniture_domain_name
-  wherecanibuythis_zone_id         = module.r53.wherecanibuythis_lk_zone_id
+  source                   = "./modules/amplify"
+  project                  = var.project
+  search_v2_site_url       = module.r53.wherecanibuythis_site_url
+  auth_api_base_url        = module.r53.auth_api_custom_domain_url
+  auth_app_domain_name     = "auth.${local.search_v2_domain_name}"
+  wherecanibuythis_zone_id = module.r53.wherecanibuythis_lk_zone_id
 }
 
 module "search_frontend_v2" {
