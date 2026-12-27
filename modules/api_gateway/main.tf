@@ -40,12 +40,13 @@ locals {
   }
 
   search_api_authenticated_routes = {
-    "/products/mark-matching"         = ["post"]
-    "/products/mark-similarity"       = ["post"]
-    "/products/source-crawled-page"   = ["get"]
-    "/products/source-minimized-page" = ["get"]
-    "/correct"                        = ["post"]
-    "/favourites"                     = ["get", "post", "delete"]
+    "/products/mark-matching"           = ["post"]
+    "/products/mark-similarity"         = ["post"]
+    "/products/source-crawled-page"     = ["get"]
+    "/products/source-minimized-page"   = ["get"]
+    "/correct"                          = ["post"]
+    "/favourites"                       = ["get", "post", "delete"]
+    "/notifications/digest/preferences" = ["get", "post"]
   }
 
   search_api_gateway_response_types = toset([

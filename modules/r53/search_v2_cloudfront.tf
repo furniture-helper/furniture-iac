@@ -292,6 +292,11 @@ resource "aws_cloudwatch_log_delivery" "search_frontend_v2_cloudfront_access" {
 
   delivery_source_name     = aws_cloudwatch_log_delivery_source.search_frontend_v2_cloudfront_access.name
   delivery_destination_arn = aws_cloudwatch_log_delivery_destination.search_frontend_v2_cloudfront_access.arn
+
+  tags = {
+    Project = var.project
+    Name    = "${var.project}-search-frontend-v2-cloudfront-access"
+  }
 }
 
 resource "aws_route53_record" "search_frontend_v2_ipv6" {

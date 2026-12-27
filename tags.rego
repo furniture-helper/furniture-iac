@@ -49,6 +49,7 @@ ignored_resources := {
     "aws_secretsmanager_secret_version",
     "postgresql_grant",
     "postgresql_role",
+    "aws_cloudfront_cache_policy",
 }
 
 deny contains msg if {
