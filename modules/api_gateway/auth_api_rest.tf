@@ -145,7 +145,7 @@ resource "aws_api_gateway_stage" "auth_api" {
   rest_api_id          = aws_api_gateway_rest_api.auth_api.id
   deployment_id        = aws_api_gateway_deployment.auth_api.id
   stage_name           = "prod"
-  xray_tracing_enabled = true
+  xray_tracing_enabled = false
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.auth_api_gateway_logs.arn
@@ -178,7 +178,7 @@ resource "aws_api_gateway_method_settings" "auth_api" {
   method_path = "*/*"
 
   settings {
-    metrics_enabled        = true
+    metrics_enabled        = false
     logging_level          = "INFO"
     data_trace_enabled     = false
     throttling_burst_limit = 100

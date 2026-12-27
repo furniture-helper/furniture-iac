@@ -208,7 +208,7 @@ resource "aws_api_gateway_stage" "search_api" {
   rest_api_id          = aws_api_gateway_rest_api.search_api.id
   deployment_id        = aws_api_gateway_deployment.search_api.id
   stage_name           = "prod"
-  xray_tracing_enabled = true
+  xray_tracing_enabled = false
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.search_api_gateway_logs.arn
@@ -243,7 +243,7 @@ resource "aws_api_gateway_method_settings" "search_api" {
 
   settings {
     logging_level          = "INFO"
-    metrics_enabled        = true
+    metrics_enabled        = false
     throttling_burst_limit = 5000
     throttling_rate_limit  = 500
   }
