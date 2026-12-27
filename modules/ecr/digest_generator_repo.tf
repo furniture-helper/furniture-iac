@@ -2,7 +2,7 @@ resource "aws_ecr_repository" "digest_generator_ecr_repo" {
   # checkov:skip=CKV_AWS_136: "Using default encryption is acceptable for this repo"
   # checkov:skip=CKV_AWS_51: "Images are immutable except for latest"
 
-  name                 = "furniture-digest-generator"
+  name                 = "furniture-helper/furniture-digest-generator"
   image_tag_mutability = "IMMUTABLE_WITH_EXCLUSION"
 
   image_tag_mutability_exclusion_filter {

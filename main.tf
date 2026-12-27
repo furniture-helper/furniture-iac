@@ -220,12 +220,18 @@ module "amplify" {
 module "search_frontend_v2" {
   source = "./modules/search_frontend_v2"
 
-  project          = var.project
-  vpc_id           = module.vpc.primary_vpc_id
-  public_subnet_id = module.vpc.primary_public_subnet_ids[0]
-  ecr_repository   = module.ecr.furniture_frontend_v2_ecr_repo_uri
-  ecs_cluster_arn  = module.ecs.primary_ecs_cluster_arn
-  ecs_cluster_name = module.ecs.primary_ecs_cluster_name
+  project                         = var.project
+  vpc_id                          = module.vpc.primary_vpc_id
+  public_subnet_id                = module.vpc.primary_public_subnet_ids[0]
+  ecr_repository                  = module.ecr.furniture_frontend_v2_ecr_repo_uri
+  ecs_cluster_arn                 = module.ecs.primary_ecs_cluster_arn
+  ecs_cluster_name                = module.ecs.primary_ecs_cluster_name
+  digest_generator_ecr_repository = module.ecr.digest_generator_ecr_repo_uri
+  rds_db_endpoint                 = module.rds.db_endpoint_v3
+  rds_db_resource_id              = module.rds.db_resource_id_v3
+  digest_generator_db_username    = module.database.digest_generator_db_username
+  furniture_db_name               = module.database.furniture_db_name
+  notifications_queue_arn         = module.sqs.notifications_queue_arn
 }
 
 module "sagemaker" {
