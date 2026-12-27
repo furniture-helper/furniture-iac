@@ -58,6 +58,11 @@ variable "product_embedder_repo_arn" {
   type        = string
 }
 
+variable "digest_generator_repo_arn" {
+  description = "ECR repository ARN for the furniture digest generator"
+  type        = string
+}
+
 data "aws_iam_policy_document" "ecr_push" {
   statement {
     sid    = "GetAuthorization"
@@ -95,7 +100,8 @@ data "aws_iam_policy_document" "ecr_push" {
       var.page_classifier_repo_arn,
       var.information_extractor_repo_arn,
       var.product_embedder_repo_arn,
-      var.frontend_v2_repo_arn
+      var.frontend_v2_repo_arn,
+      var.digest_generator_repo_arn
     ]
   }
 }

@@ -108,6 +108,10 @@ output "ecs_embedder_db_username" {
   value = postgresql_role.ecs_embedder_user.name
 }
 
+output "digest_generator_db_username" {
+  value = postgresql_role.digest_generator_user.name
+}
+
 output "furniture_db_name" {
   value = local.db_credentials.database_name
 }
