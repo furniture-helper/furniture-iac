@@ -1,3 +1,12 @@
+terraform {
+  required_providers {
+    aws = {
+      source                = "hashicorp/aws"
+      configuration_aliases = [aws.us_east_1]
+    }
+  }
+}
+
 variable "project" {
   type        = string
   description = "Project name"
@@ -18,8 +27,8 @@ variable "search_v2_domain_name" {
   type        = string
 }
 
-variable "search_app_domain_name" {
-  description = "Legacy Search app domain name"
+variable "search_frontend_v2_origin_ip" {
+  description = "Persistent public IP of the Search Frontend V2 ECS host"
   type        = string
 }
 
@@ -51,14 +60,6 @@ resource "aws_route53_record" "label_to_www" {
   type    = "CNAME"
   ttl     = 300
   records = ["www.label.${var.furniture_domain_name}."]
-}
-
-resource "aws_route53_record" "search_to_www" {
-  zone_id = aws_route53_zone.furniture_kaneel_xyz.zone_id
-  name    = var.search_app_domain_name
-  type    = "CNAME"
-  ttl     = 300
-  records = ["www.${var.search_app_domain_name}."]
 }
 
 resource "aws_route53_record" "wherecanibuythis_google_site_verification" {

@@ -142,10 +142,12 @@ resource "aws_api_gateway_stage" "auth_api" {
   # checkov:skip=CKV_AWS_120: "Auth and OAuth responses are user-specific and must not be cached"
   # checkov:skip=CKV2_AWS_29: "WAF is not part of the existing public API Gateway pattern"
   # checkov:skip=CKV2_AWS_51: "Browser-based OAuth clients cannot use API Gateway client certificates"
+  #checkov:skip=CKV_AWS_73: "X-Ray tracing is intentionally disabled"
+  #checkov:skip=CKV2_AWS_4: "Logging level is configured via method settings; stage access logs remain enabled"
   rest_api_id          = aws_api_gateway_rest_api.auth_api.id
   deployment_id        = aws_api_gateway_deployment.auth_api.id
   stage_name           = "prod"
-  xray_tracing_enabled = true
+  xray_tracing_enabled = false
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.auth_api_gateway_logs.arn
@@ -178,7 +180,7 @@ resource "aws_api_gateway_method_settings" "auth_api" {
   method_path = "*/*"
 
   settings {
-    metrics_enabled        = true
+    metrics_enabled        = false
     logging_level          = "INFO"
     data_trace_enabled     = false
     throttling_burst_limit = 100

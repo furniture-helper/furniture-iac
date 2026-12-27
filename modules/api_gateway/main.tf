@@ -40,11 +40,13 @@ locals {
   }
 
   search_api_authenticated_routes = {
-    "/products/mark-matching"         = ["post"]
-    "/products/source-crawled-page"   = ["get"]
-    "/products/source-minimized-page" = ["get"]
-    "/correct"                        = ["post"]
-    "/favourites"                     = ["get", "post", "delete"]
+    "/products/mark-matching"           = ["post"]
+    "/products/mark-similarity"         = ["post"]
+    "/products/source-crawled-page"     = ["get"]
+    "/products/source-minimized-page"   = ["get"]
+    "/correct"                          = ["post"]
+    "/favourites"                       = ["get", "post", "delete"]
+    "/notifications/digest/preferences" = ["get", "post"]
   }
 
   search_api_gateway_response_types = toset([
@@ -55,6 +57,13 @@ locals {
     "DEFAULT_4XX",
     "DEFAULT_5XX"
   ])
+
+  search_api_gateway_response_status_codes = {
+    ACCESS_DENIED  = "403"
+    THROTTLED      = "429"
+    QUOTA_EXCEEDED = "429"
+    UNAUTHORIZED   = "401"
+  }
 
   search_api_gateway_response_parameters = {
     "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.search_api_error_origin}'"
@@ -169,6 +178,10 @@ resource "aws_api_gateway_gateway_response" "search_api_cors" {
   rest_api_id         = aws_api_gateway_rest_api.search_api.id
   response_type       = each.value
   response_parameters = local.search_api_gateway_response_parameters
+  response_templates = {
+    "application/json" = "{\"message\":$context.error.messageString}"
+  }
+  status_code = lookup(local.search_api_gateway_response_status_codes, each.value, null)
 }
 
 resource "aws_api_gateway_deployment" "search_api" {
@@ -193,10 +206,12 @@ resource "aws_api_gateway_stage" "search_api" {
   #checkov:skip=CKV2_AWS_29: "WAF to be added later"
   #checkov:skip=CKV_AWS_120: "Cannot afford caching right now - NextJS already handles some of it"
   #checkov:skip=CKV2_AWS_51: "Client certificates not necessary for Lambda proxy integration"
+  #checkov:skip=CKV_AWS_73: "X-Ray tracing is intentionally disabled"
+  #checkov:skip=CKV2_AWS_4: "Logging level is configured via method settings; stage access logs remain enabled"
   rest_api_id          = aws_api_gateway_rest_api.search_api.id
   deployment_id        = aws_api_gateway_deployment.search_api.id
   stage_name           = "prod"
-  xray_tracing_enabled = true
+  xray_tracing_enabled = false
 
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.search_api_gateway_logs.arn
@@ -231,9 +246,9 @@ resource "aws_api_gateway_method_settings" "search_api" {
 
   settings {
     logging_level          = "INFO"
-    metrics_enabled        = true
-    throttling_burst_limit = 100
-    throttling_rate_limit  = 1
+    metrics_enabled        = false
+    throttling_burst_limit = 5000
+    throttling_rate_limit  = 500
   }
 }
 

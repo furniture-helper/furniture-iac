@@ -20,5 +20,5 @@ output "database_credentials_secret_name" {
 
 output "token_generation_command" {
   description = "Example command to generate an auth token"
-  value       = "$env:TF_VAR_db_iam_auth_token = aws rds generate-db-auth-token --hostname ${aws_db_instance.db_instance_v2.address} --port 5432 --region ${data.aws_region.current.name} --username terraform_user"
+  value       = "$env:TF_VAR_db_iam_auth_token = aws rds generate-db-auth-token --hostname ${aws_db_instance.db_instance_v3.address} --port 5432 --region ${data.aws_region.current.name} --username terraform_user"
 }

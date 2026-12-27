@@ -126,6 +126,15 @@ resource "postgresql_grant" "search_api_user_favourites_table_write" {
   privileges  = ["SELECT", "INSERT", "UPDATE"]
 }
 
+resource "postgresql_grant" "search_api_user_digest_preferences_table_write" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "public"
+  object_type = "table"
+  objects     = ["digest_preferences"]
+  privileges  = ["SELECT", "INSERT", "UPDATE"]
+}
+
 resource "postgresql_grant" "search_api_user_matching_products_table_write" {
   database    = local.db_credentials.database_name
   role        = postgresql_role.search_api_user.name
@@ -141,5 +150,14 @@ resource "postgresql_grant" "search_api_user_corrections_table_write" {
   schema      = "public"
   object_type = "table"
   objects     = ["page_labels_corrections"]
+  privileges  = ["SELECT", "INSERT", "UPDATE"]
+}
+
+resource "postgresql_grant" "search_api_user_product_similarity_labels_table_write" {
+  database    = local.db_credentials.database_name
+  role        = postgresql_role.search_api_user.name
+  schema      = "public"
+  object_type = "table"
+  objects     = ["product_similarity_labels"]
   privileges  = ["SELECT", "INSERT", "UPDATE"]
 }

@@ -470,3 +470,13 @@ output "ecs_tertiary_tasks_sg_id" {
   description = "Security group ID for ECS tertiary tasks"
   value       = module.tertiary.ecs_tasks_sg_id
 }
+
+output "primary_ecs_cluster_arn" {
+  description = "ARN of the primary ECS cluster"
+  value       = module.primary.ecs_cluster_arn
+}
+
+output "primary_ecs_cluster_name" {
+  description = "Name of the primary ECS cluster"
+  value       = module.primary.ecs_cluster_name
+}
